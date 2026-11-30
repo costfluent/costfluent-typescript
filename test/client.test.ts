@@ -399,6 +399,10 @@ describe("money", () => {
       commitmentDiscounts: "asApplied",
       totalCost: "123456789012.12345678",
       dataVersion: "3f2a9c0d1e4b5a68",
+      timeZone: "UTC",
+      idleCapacitySpread: "off",
+      connectionsWithoutHours: [],
+      includesSampleData: false,
     };
     const api = new FakeApi(json(200, { links: { self: "/v1/costs" }, data: [point], meta }));
 
@@ -427,6 +431,8 @@ describe("report data", () => {
       resourceNames: { "i-0abc": "checkout-api" },
       accountNames: { "222222222222": "prod-payments" },
       clusterNames: { "c-prod-eu": "Production EU" },
+      connectionsWithoutHours: [],
+      includesSampleData: false,
     };
     const api = new FakeApi(json(200, report));
 

@@ -1,0 +1,275 @@
+{
+  "_comment": "Shared by the Go, Python and TypeScript webhook helpers and the n8n trigger: each verifies every case at its now (Unix seconds) with the given secret, the default five-minute tolerance and the body's exact bytes (UTF-8), and expects the case's error code where valid is false. The first case is the Standard Webhooks specification's own vector; the rest were computed independently of the helpers.",
+  "toleranceSeconds": 300,
+  "cases": [
+    {
+      "name": "the Standard Webhooks specification's published vector",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "body": "{\"test\": 2432232314}",
+      "headers": {
+        "webhook-id": "msg_p5jXN8AQM9LWM0D4loKWxJek",
+        "webhook-timestamp": "1614265330",
+        "webhook-signature": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+      },
+      "now": 1614265330,
+      "valid": true
+    },
+    {
+      "name": "a secret in the library form, keyed by its decoded bytes",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "an older generated secret, url-safe and unpadded, keyed by its text",
+      "secret": "whsec_ZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5_gIGCg4Q",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,zwiQ6h8Onsi/hkA1kz0OcmY1ALIm7ubZpJ2HuEXW2Ns="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "a secret the customer chose, keyed by its text",
+      "secret": "my receiver's own secret",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,ST5qfYSL19PmSryli45g6mqXz0ANbsrbKegsibh/X7Y="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "the header names in another case",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "Webhook-Id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "Webhook-Timestamp": "1794999970",
+        "Webhook-Signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "two signatures during a rotation, the second by this secret",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,fwKTwTfsXhgIJOGOyGshztlFPdlza/rxMxheVjVmTK8= v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "two signatures during a rotation, the first by this secret",
+      "secret": "whsec_ycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+g=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,fwKTwTfsXhgIJOGOyGshztlFPdlza/rxMxheVjVmTK8= v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "an entry of a version it does not know, beside a v1 one",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1a,c29tZXRoaW5n v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "a timestamp at the edge of the tolerance",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999700",
+        "webhook-signature": "v1,5MQ1ZqN6d3uk/8uLgZ7o3XWmBhP90dSMeYJ8mgwvLEs="
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "a timestamp older than the tolerance",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999699",
+        "webhook-signature": "v1,5N6Tz+F3CfAYxB1qveqeL1bNsqDQOLOEnqc6q+j6LF8="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "timestamp_out_of_tolerance"
+    },
+    {
+      "name": "a timestamp further ahead than the tolerance",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1795000301",
+        "webhook-signature": "v1,0Cp74QOI60sHLgDw2E+8iY4dN45/6DPBeez+c6mx6qM="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "timestamp_out_of_tolerance"
+    },
+    {
+      "name": "a timestamp that is not whole seconds",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1795000000.5",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "invalid_timestamp"
+    },
+    {
+      "name": "a body serialized again",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\": \"budget_alert\", \"schema_version\": 1, \"subject\": \"Budget Production reached 80%\", \"content\": \"Production has spent EUR 8,000.00 of EUR 10,000.00.\", \"html_content\": \"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\", \"timestamp\": \"2026-11-18T07:06:10.0000000Z\", \"app_id\": \"app_3hT8kQ2mN5pR7vX9zB1cD4\", \"delivery_id\": \"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\", \"occurred_at\": \"2026-11-18T07:05:00.0000000Z\", \"data\": {\"budget_id\": \"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\", \"threshold_percent\": 80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "signature_mismatch"
+    },
+    {
+      "name": "another secret",
+      "secret": "whsec_ycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+g=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "signature_mismatch"
+    },
+    {
+      "name": "an older generated secret keyed as decoded bytes by the sender",
+      "secret": "whsec_ZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5_gIGCg4Q",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,8zU7cyGpNrottEjoaBBGfgaYX5z25Dz0quW5LV5Rabw="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "signature_mismatch"
+    },
+    {
+      "name": "no v1 signature",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1a,c29tZXRoaW5n"
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "signature_mismatch"
+    },
+    {
+      "name": "a signature without its id",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "missing_header"
+    },
+    {
+      "name": "a signature without its timestamp",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo="
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "missing_header"
+    },
+    {
+      "name": "the legacy signature alone",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "X-Costfluent-Signature": "sha256=a9f5008f1acc976fd319149a9d72befe5907d1dcd4a9ac0f049e018cbe905cb9",
+        "X-Costfluent-Delivery": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c"
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "the legacy signature alone, by another secret",
+      "secret": "whsec_ycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+g=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "X-Costfluent-Signature": "sha256=a9f5008f1acc976fd319149a9d72befe5907d1dcd4a9ac0f049e018cbe905cb9"
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "signature_mismatch"
+    },
+    {
+      "name": "the legacy signature beside a Standard Webhooks one, which decides",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "webhook-id": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c",
+        "webhook-timestamp": "1794999970",
+        "webhook-signature": "v1,j+kEzzUtBnlqbNa3BXSnbKGMOWEegYLHC4LNPLCJZmo=",
+        "X-Costfluent-Signature": "sha256=0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "now": 1795000000,
+      "valid": true
+    },
+    {
+      "name": "no signature at all",
+      "secret": "whsec_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+      "body": "{\"event_type\":\"budget_alert\",\"schema_version\":1,\"subject\":\"Budget Production reached 80%\",\"content\":\"Production has spent EUR 8,000.00 of EUR 10,000.00.\",\"html_content\":\"<p>Production has spent EUR 8,000.00 of EUR 10,000.00.</p>\",\"timestamp\":\"2026-11-18T07:06:10.0000000Z\",\"app_id\":\"app_3hT8kQ2mN5pR7vX9zB1cD4\",\"delivery_id\":\"budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c\",\"occurred_at\":\"2026-11-18T07:05:00.0000000Z\",\"data\":{\"budget_id\":\"bud_7Lm2Qx9Rt4Vw6Yz8Ab1Cd3\",\"threshold_percent\":80}}",
+      "headers": {
+        "X-Costfluent-Delivery": "budget_alert-6f1c2a9e4b7d4e0f8a3c5b2d1e9f0a7c"
+      },
+      "now": 1795000000,
+      "valid": false,
+      "error": "missing_signature"
+    }
+  ]
+}

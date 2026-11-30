@@ -7,3 +7,11 @@ export { paginate } from "./paginate.ts";
 export type { PageResult } from "./paginate.ts";
 export type { components, operations, paths } from "./schema.ts";
 export { VERSION } from "./version.ts";
+export { verifyWebhook, WEBHOOK_TOLERANCE_SECONDS, WebhookVerificationError, webhookSigningKey } from "./webhooks.ts";
+export type {
+  VerifyWebhookOptions,
+  WebhookEvent,
+  WebhookHeaders,
+  WebhookLinks,
+  WebhookVerificationErrorCode,
+} from "./webhooks.ts";
