@@ -87,6 +87,33 @@ answered with the first response instead of creating twice. Set
 `params: { header: { "Idempotency-Key": "..." } }` to choose the key yourself, for example to make a
 scheduled job's create safe to run again.
 
+## Verify a webhook
+
+`verifyWebhook` checks that a delivery to a webhook channel came from Costfluent and resolves to
+its body. Pass the body exactly as received, the request's headers and the channel's signing
+secret as Costfluent showed it, in either form a channel's secret has had. It checks every
+signature in `webhook-signature`, so a delivery signed during a secret rotation verifies with
+either secret, refuses a `webhook-timestamp` more than five minutes from now, and falls back to
+the legacy `X-Costfluent-Signature` when a delivery carries no `webhook-signature`. A refused
+delivery rejects with `WebhookVerificationError`, whose `code` says why.
+
+```ts
+import { verifyWebhook, WebhookVerificationError } from "@costfluent/sdk";
+
+export async function receive(request: Request, secret: string): Promise<Response> {
+  try {
+    const event = await verifyWebhook(new Uint8Array(await request.arrayBuffer()), request.headers, secret);
+    console.log(event.event_type, event.subject);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    if (error instanceof WebhookVerificationError) {
+      return new Response(null, { status: 401 });
+    }
+    throw error;
+  }
+}
+```
+
 ## Versions
 
 Releases are `1.MINOR.PATCH`, numbered with the Costfluent Go and Python clients. The major is the
