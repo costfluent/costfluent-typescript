@@ -1,7 +1,7 @@
 // Generated from the Public API document. Do not edit.
 
 /** SHA-256 of the Public API document this package was generated from. */
-export const CONTRACT_SHA256 = "5f910907f5252a57ca695937a2bc546d3acf2717c1d2ae29d3a515d16921b2e1";
+export const CONTRACT_SHA256 = "dbc58a6d273b2b6c806a8598849fedb7a5f1bc3788dac6c23f98d7ed19ef5150";
 
 /** The creates that take an Idempotency-Key; createClient sends a fresh one with each. */
 export const IDEMPOTENT_CREATES: ReadonlySet<string> = new Set([

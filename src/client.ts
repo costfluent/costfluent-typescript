@@ -1,4 +1,4 @@
-import createOpenApiClient, { type Client, type Middleware } from "openapi-fetch";
+import createOpenApiClient, { type Client, type Middleware, defaultBodySerializer } from "openapi-fetch";
 
 import { IDEMPOTENT_CREATES } from "./contract.ts";
 import { CostfluentError } from "./errors.ts";
@@ -25,6 +25,25 @@ export interface ClientOptions {
   /** Replaces the global fetch, as a stub does in a test. */
   fetch?: Fetch;
 }
+
+/**
+ * Refuses a path ID that is a whole . or .. segment, which `encodeURIComponent` leaves as it is. The
+ * URL and the server remove such a segment before routing, so DELETE /v1/teams/t/members/.. would
+ * reach DELETE /v1/teams/t and delete the team; escaping cannot hold it, because an encoded dot is
+ * decoded before dot segments are removed. A middleware rather than a path serializer, because a
+ * call's own serializer replaces the client's, while every middleware runs before the request is sent.
+ */
+const dotSegmentIds: Middleware = {
+  onRequest({ request, params, schemaPath }) {
+    for (const value of Object.values(params.path ?? {})) {
+      if (value === "." || value === "..") {
+        throw new TypeError(
+          `costfluent: refusing ${request.method} ${schemaPath}: an ID of . or .. would send the request to another route`,
+        );
+      }
+    }
+  },
+};
 
 /** Every create gets a fresh key unless the caller set one, so a retry is answered with the first response. */
 const idempotencyKeys: Middleware = {
@@ -77,6 +96,48 @@ export function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<voi
   });
 }
 
+const holdsBlob = (value: unknown) => value instanceof Blob || (Array.isArray(value) && value.some((item) => item instanceof Blob));
+
+/**
+ * Sends a body holding a Blob, or an array of them, as multipart/form-data: one part per Blob under its
+ * property's name, any other property as a text part. openapi-fetch sends every body but a FormData as
+ * JSON, so without this the custom-cost upload, whose generated type holds Files, would reach the API as
+ * JSON it cannot read. A File's part carries its name, which the upload endpoint reads; a nameless Blob
+ * goes up as "blob". Any other body is serialized as openapi-fetch would.
+ */
+export function serializeBody(body: unknown): unknown {
+  if (typeof body !== "object" || body === null || !Object.values(body).some(holdsBlob)) {
+    return defaultBodySerializer(body);
+  }
+  const form = new FormData();
+  for (const [name, value] of Object.entries(body)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item instanceof Blob) {
+        form.append(name, item);
+      } else if (item !== undefined && item !== null) {
+        form.append(name, String(item));
+      }
+    }
+  }
+  return form;
+}
+
+/**
+ * Sends a multipart body as the Blob of its encoded form. The retry layer sends a copy of the request
+ * on each attempt, and Node 20's fetch (undici 5) copies a FormData body's stream through a
+ * MessagePort that stays open until that copy is read: an upload whose attempt fails before its body
+ * is sent, or whose fetch answers without reading it, would hold the caller's process open for good.
+ * A Blob body is copied without that.
+ */
+const bufferedForms: Middleware = {
+  async onRequest({ request }) {
+    if (request.body === null || !request.headers.get("Content-Type")?.startsWith("multipart/form-data")) {
+      return undefined;
+    }
+    return new Request(request, { body: await request.blob() });
+  },
+};
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
@@ -113,12 +174,13 @@ export function buildClient(options: ClientOptions, seams: Pick<RetryOptions, "s
       "User-Agent": `costfluent-typescript/${VERSION}`,
       Accept: "application/json",
     },
+    bodySerializer: serializeBody,
     fetch: retryingFetch(inner, {
       maxRetries: options.maxRetries ?? 3,
       timeoutMs: options.timeoutMs ?? 30_000,
       ...seams,
     }),
   });
-  client.use(idempotencyKeys, typedErrors);
+  client.use(dotSegmentIds, idempotencyKeys, typedErrors, bufferedForms);
   return client;
 }

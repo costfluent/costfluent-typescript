@@ -58,6 +58,21 @@ The next page is always requested from the client's own base URL, so the token g
 Amounts are strings holding the exact decimal the API computed, such as `"1234.56789012"`, never
 JavaScript numbers. Keep them as strings, or use a decimal library to calculate with them.
 
+## Upload cost files
+
+A body holding `File`s is sent as `multipart/form-data`, one part per `File`, so a custom
+provider's cost files go up as the upload's repeated `file` field. The API reads each part's file
+name and checks its extension (`.csv` or `.csv.gz` for cost files), so give every file its name:
+
+```ts
+import { readFile } from "node:fs/promises";
+
+await client.POST("/v1/custom-providers/{providerId}/uploads", {
+  params: { path: { providerId: "prv_..." } },
+  body: { file: [new File([await readFile("costs-2026-10.csv")], "costs-2026-10.csv")] },
+});
+```
+
 ## Errors and retries
 
 Any error status throws `CostfluentError` once retries are spent, so a call that returns has its
