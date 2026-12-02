@@ -1800,7 +1800,7 @@ export interface paths {
         get: operations["GetCostReport"];
         /**
          * Update cost report
-         * @description Updates a cost report configuration.
+         * @description Updates a cost report configuration. The workspace's default report, All costs, keeps its title, filter and folder: a new title, a filter or a folder for it is refused with 422, while its current title, clearFilter, clearFolder, range, grouping, chart and settings save.
          *
          *     Needs a token with `updateCostReport` on the workspace.
          */
@@ -1849,7 +1849,7 @@ export interface paths {
         };
         /**
          * Get cost report SQL
-         * @description Returns the SQL behind a report over the bucket export's FOCUS columns in one warehouse's syntax, reading `FROM focus_costs`, the table to replace with your own, for the window the report's data read resolves today. Amounts are summed per billing currency. A report using a setting the export cannot express, such as a segment or virtual tag, gets no SQL and names each such setting in `unsupported`.
+         * @description Returns the SQL behind a report over the bucket export's FOCUS columns in one warehouse's syntax, reading `FROM focus_costs`, the table to replace with your own, for the window the report's data read resolves today. Amounts are summed per billing currency, and a virtual tag is read from the export's `x_VirtualTags` column. A report using a setting the export cannot express, such as a segment, gets no SQL and names each such setting in `unsupported`.
          *
          *     Needs a token with `viewCosts` on the workspace for every report, and `viewCostReports` too for a report that charts a business metric.
          */
@@ -2031,7 +2031,7 @@ export interface paths {
         };
         /**
          * Get cost data
-         * @description Returns cost data grouped by up to three ordered dimensions, filtered by the supplied cost filter. A page holds up to 5,000 rows, and paging reaches 100,000 rows (page × limit): a larger read splits its date window into shorter ranges. Each row's `dimensions` object holds one value per `groupBy` slot, keyed by the slot: the dimension's name with a capital first letter (`ServiceName` for `groupBy=serviceName`), followed by a colon and the key for a tag or virtual tag (`Tag:team`, `VirtualTag:vtag_...`). An ungrouped read has an empty `dimensions`. The window is `startDate` and `endDate`, or a `dateInterval` such as `lastMonth`, resolved on the day the workspace's time zone shows now, UTC's without `workspaceId`; `meta.startDate`, `meta.endDate`, `meta.dateInterval` and `meta.timeZone` answer it. A named range ends on that day, so its last days can run past `meta.dataThrough` and still change. A named range's `links` send the dates it resolved to in place of `dateInterval`, so every page reads the first page's window.
+         * @description Returns cost data grouped by up to three ordered dimensions, filtered by the supplied cost filter. A page holds up to 5,000 rows, and paging reaches 100,000 rows (page × limit): a larger read splits its date window into shorter ranges. Each row's `dimensions` object holds one value per `groupBy` slot, keyed by the slot: the dimension's name with a capital first letter (`ServiceName` for `groupBy=serviceName`), followed by a colon and the key for a tag or virtual tag (`Tag:team`, `VirtualTag:vtag_...`). An ungrouped read has an empty `dimensions`. The window is `startDate` and `endDate`, or a `dateInterval` such as `lastMonth`, resolved on the day the workspace's time zone shows now, UTC's without `workspaceId`; `meta.startDate`, `meta.endDate`, `meta.dateInterval` and `meta.timeZone` answer it. A named range ends on that day, so its last days can run past `meta.settledThrough`, whose cost is still arriving and can still change. A named range's `links` send the dates it resolved to in place of `dateInterval`, so every page reads the first page's window.
          *
          *     Needs a token with `viewCosts`; a workspace token lists its own workspace only.
          */
@@ -2119,7 +2119,7 @@ export interface paths {
         };
         /**
          * Get cost summary
-         * @description Returns aggregated cost summary with comparisons. A service's `percentage` is its share of the window's total cost; with conversion off over several currencies, of the total in its own currency. The window is `startDate` and `endDate`, or a `dateInterval` such as `lastMonth`, resolved on the day the workspace's time zone shows now, UTC's without `workspaceId`; `startDate`, `endDate`, `dateInterval` and `timeZone` answer it. A named range ends on that day, so its last days can run past `dataThrough` and still change.
+         * @description Returns aggregated cost summary with comparisons. A service's `percentage` is its share of the window's total cost; with conversion off over several currencies, of the total in its own currency. The window is `startDate` and `endDate`, or a `dateInterval` such as `lastMonth`, resolved on the day the workspace's time zone shows now, UTC's without `workspaceId`; `startDate`, `endDate`, `dateInterval` and `timeZone` answer it. A named range ends on that day, so its last days can run past `settledThrough`, whose cost is still arriving and can still change.
          *
          *     Needs a token with `viewCosts`; a workspace token lists its own workspace only.
          */
@@ -4399,7 +4399,7 @@ export interface components {
             message: string;
         };
         UploadCustomCostsRequest: {
-            file?: string[] | null;
+            file?: File[] | null;
         };
         PaginatedResponseOfCustomCostUploadResponse: {
             links: components["schemas"]["PaginationLinks"];
@@ -4646,6 +4646,8 @@ export interface components {
             forecast?: components["schemas"]["ReportForecastResponse"] | null;
             /** Format: date */
             dataThrough?: string | null;
+            /** Format: date */
+            settledThrough?: string | null;
             includesSampleData: boolean;
             unitCost?: components["schemas"]["ReportUnitCostResponse"] | null;
             resourceNames?: {
@@ -5148,6 +5150,8 @@ export interface components {
             connectionsWithoutHours: components["schemas"]["ProviderPublicId"][];
             /** Format: date */
             dataThrough?: string | null;
+            /** Format: date */
+            settledThrough?: string | null;
             includesSampleData: boolean;
             dataVersion: string;
         };
@@ -5247,6 +5251,8 @@ export interface components {
             historyFloor?: string | null;
             /** Format: date */
             dataThrough?: string | null;
+            /** Format: date */
+            settledThrough?: string | null;
             includesSampleData: boolean;
             /** Format: date */
             comparedThrough?: string | null;
@@ -16584,6 +16590,15 @@ export interface operations {
             };
             /** @description The request body is larger than this operation accepts */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description This is the workspace's All costs report, whose title, filter and folder stay as they are; nothing was changed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

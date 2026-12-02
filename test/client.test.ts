@@ -1,11 +1,34 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { type RequestListener, type Server, createServer } from "node:http";
 import { describe, it } from "node:test";
 
-import { CONTRACT_SHA256, CostfluentError, DEFAULT_BASE_URL, VERSION, type components, createClient } from "../src/index.ts";
+import {
+  CONTRACT_SHA256,
+  type CostfluentClient,
+  CostfluentError,
+  DEFAULT_BASE_URL,
+  VERSION,
+  type components,
+  createClient,
+} from "../src/index.ts";
+import { serializeBody } from "../src/client.ts";
 import { IDEMPOTENT_CREATES } from "../src/contract.ts";
 import { FakeApi, TOKEN, json, problem } from "./fake-api.ts";
+
+// The floor run (clients.sh test-floor) compiles the suite and src/ to .js beside
+// each other, so a path the compiler cannot rewrite takes this file's own extension.
+const PACKAGE_ENTRY = new URL(`../src/index.${import.meta.url.endsWith(".ts") ? "ts" : "js"}`, import.meta.url).href;
+
+/** Runs this Node with `args`, killing it after `timeoutMs`; the output is stdout and stderr. */
+function runNode(args: string[], timeoutMs: number): Promise<{ timedOut: boolean; output: string }> {
+  return new Promise((resolve) => {
+    execFile(process.execPath, args, { timeout: timeoutMs }, (error, stdout, stderr) => {
+      resolve({ timedOut: error?.killed === true, output: stdout + stderr });
+    });
+  });
+}
 
 const folder = () => json(201, { id: "fld_1", title: "Finance" });
 const newFolder = { workspaceId: "ws_1", title: "Finance" };
@@ -62,8 +85,8 @@ describe("requests", () => {
     const api = new FakeApi(json(202, {}), new Response(null, { status: 204 }));
     const client = api.client();
     await client.POST("/v1/custom-providers/{providerId}/uploads", {
-      params: { path: { providerId: "cpr_1" } },
-      body: { file: ["costs.csv"] },
+      params: { path: { providerId: "prv_1" } },
+      body: { file: [new File(["date,cost\n"], "costs.csv")] },
     });
     await client.POST("/v1/teams/{teamId}/members", {
       params: { path: { teamId: "team_1" } },
@@ -80,6 +103,7 @@ describe("requests", () => {
     const api = new FakeApi(json(201, { id: "crp_1", title: "Everything" }));
     await api.client().POST("/v1/cost-reports", { body: { workspaceId: "ws_1", title: "Everything" } });
 
+    assert.equal(api.requests[0]?.headers.get("Content-Type"), "application/json");
     assert.equal(await api.requests[0]?.text(), JSON.stringify({ workspaceId: "ws_1", title: "Everything" }));
   });
 
@@ -204,6 +228,159 @@ async function listen(handler: RequestListener): Promise<{ server: Server; url: 
   assert.ok(address !== null && typeof address === "object");
   return { server, url: `http://127.0.0.1:${address.port}` };
 }
+
+// A whole . or .. path segment would reach the parent route, so removing a team member by .. would
+// delete the team: such an ID is refused before any request, in any position.
+describe("an ID that is a dot segment", () => {
+  const calls: [string, (client: CostfluentClient) => Promise<unknown>][] = [
+    [
+      "a member id of ..",
+      (client) => client.DELETE("/v1/teams/{teamId}/members/{userId}", { params: { path: { teamId: "team_x", userId: ".." } } }),
+    ],
+    [
+      "a widget id of ..",
+      (client) =>
+        client.GET("/v1/dashboards/{dashboardId}/widgets/{widgetId}", {
+          params: { path: { dashboardId: "dsh_x", widgetId: ".." }, query: { workspaceId: "ws_1" } },
+        }),
+    ],
+    [
+      "a parent team id of .",
+      (client) =>
+        client.DELETE("/v1/teams/{teamId}/workspaces/{workspaceId}", { params: { path: { teamId: ".", workspaceId: "ws_1" } } }),
+    ],
+  ];
+  for (const [name, call] of calls) {
+    it(`is refused before any request: ${name}`, async () => {
+      const api = new FakeApi(new Response(null, { status: 204 }), new Response(null, { status: 204 }));
+      await assert.rejects(call(api.client()), { name: "TypeError", message: /refusing (DELETE|GET) \/v1\// });
+      assert.equal(api.requests.length, 0);
+    });
+  }
+
+  for (const [userId, escaped] of [
+    ["...", "..."],
+    ["a..b", "a..b"],
+    ["%2E%2E", "%252E%252E"],
+  ] as const) {
+    it(`is not an ID that only holds dots, which is sent in its one segment: ${userId}`, async () => {
+      const api = new FakeApi(new Response(null, { status: 204 }));
+      await api.client().DELETE("/v1/teams/{teamId}/members/{userId}", { params: { path: { teamId: "team_x", userId } } });
+
+      assert.equal(new URL(api.requests[0]?.url ?? "").pathname, `/v1/teams/team_x/members/${escaped}`);
+    });
+  }
+});
+
+// The upload endpoint takes only multipart/form-data, one file part per file; openapi-fetch would
+// send any other body as JSON, which it cannot read. It accepts a part by its filename (.csv or
+// .csv.gz), so each part keeps its file's name: a nameless Blob would go up as "blob" and be refused.
+describe("a file upload", () => {
+  const upload = (client: CostfluentClient, file: File[]) =>
+    client.POST("/v1/custom-providers/{providerId}/uploads", { params: { path: { providerId: "prv_1" } }, body: { file } });
+  const files = () => [
+    new File(["date,cost\n2026-10-01,1.50\n"], "costs-2026-10-01.csv"),
+    new File(["date,cost\n2026-10-02,2.25\n"], "costs-2026-10-02.csv.gz"),
+  ];
+  // Each part as the server reads it: its field name, its filename (none for a text part) and its content.
+  const parts = async (request: Request | undefined) =>
+    Promise.all(
+      [...((await request?.clone().formData())?.entries() ?? [])].map(async ([name, value]) =>
+        typeof value === "string" ? [name, value] : [name, value.name, await value.text()],
+      ),
+    );
+
+  it("sends each file as its own part of a multipart form, under its name", async () => {
+    const api = new FakeApi(json(202, {}));
+    await upload(api.client(), files());
+
+    assert.match(api.requests[0]?.headers.get("Content-Type") ?? "", /^multipart\/form-data; boundary=/);
+    assert.deepEqual(await parts(api.requests[0]), [
+      ["file", "costs-2026-10-01.csv", "date,cost\n2026-10-01,1.50\n"],
+      ["file", "costs-2026-10-02.csv.gz", "date,cost\n2026-10-02,2.25\n"],
+    ]);
+  });
+
+  it("sends the same parts under the same names again when the first attempt is rate limited", async () => {
+    const api = new FakeApi(problem(429, "rate_limited", {}, { "Retry-After": "1" }), json(202, {}));
+    await upload(api.client(), files());
+
+    assert.equal(api.requests.length, 2);
+    const expected = [
+      ["file", "costs-2026-10-01.csv", "date,cost\n2026-10-01,1.50\n"],
+      ["file", "costs-2026-10-02.csv.gz", "date,cost\n2026-10-02,2.25\n"],
+    ];
+    assert.deepEqual(await parts(api.requests[0]), expected);
+    assert.deepEqual(await parts(api.requests[1]), expected);
+  });
+
+  it("sends a file whose name is not .csv under that name, for the API to name it in its refusal", async () => {
+    const api = new FakeApi(json(202, {}));
+    await upload(api.client(), [new File(["<Invoice/>"], "invoice-2026-10.xml")]);
+
+    assert.deepEqual(await parts(api.requests[0]), [["file", "invoice-2026-10.xml", "<Invoice/>"]]);
+  });
+
+  it("types each file as a File, which carries the name the API reads", () => {
+    const named: components["schemas"]["UploadCustomCostsRequest"] = { file: files() };
+    // @ts-expect-error a Blob has no name, so its part would go up as "blob", which the API refuses
+    const nameless: components["schemas"]["UploadCustomCostsRequest"] = { file: [new Blob(["date,cost\n"])] };
+    assert.equal(named.file?.length, 2);
+    assert.equal(nameless.file?.length, 1);
+  });
+
+  it("sends a form the caller built unchanged", async () => {
+    const form = new FormData();
+    form.append("file", new Blob(["date,cost\n"]), "costs.csv");
+    const api = new FakeApi(json(202, {}));
+    await api.client().POST("/v1/custom-providers/{providerId}/uploads", {
+      params: { path: { providerId: "prv_1" } },
+      body: form,
+    });
+
+    assert.match(api.requests[0]?.headers.get("Content-Type") ?? "", /^multipart\/form-data; boundary=/);
+    assert.deepEqual(await parts(api.requests[0]), [["file", "costs.csv", "date,cost\n"]]);
+  });
+
+  it("sends a body's other values beside its files as text parts, and leaves out the absent ones", async () => {
+    const form = serializeBody({ file: [new File(["a"], "a.csv"), new File(["b"], "b.csv")], note: "October", count: 2, none: null, left: undefined });
+
+    assert.ok(form instanceof FormData);
+    assert.deepEqual(await parts(new Request("https://api.costfluent.test", { method: "POST", body: form })), [
+      ["file", "a.csv", "a"],
+      ["file", "b.csv", "b"],
+      ["note", "October"],
+      ["count", "2"],
+    ]);
+  });
+
+  it("sends a body that holds no file as JSON", () => {
+    assert.equal(serializeBody({ file: [], note: "October" }), JSON.stringify({ file: [], note: "October" }));
+    assert.equal(serializeBody(["a"]), JSON.stringify(["a"]));
+  });
+
+  // Each case runs in its own process, because what it proves is that the process can end: a body
+  // that holds it open shows only as a process that never exits.
+  for (const [name, fetch, body] of [
+    ["fails before reading it", "async () => { throw new TypeError('fetch failed'); }", "{ file: [new File(['a'], 'a.csv'), new File(['b'], 'b.csv')] }"],
+    ["answers without reading it", "async () => new Response(null, { status: 202 })", "{ file: [new File(['a'], 'a.csv')] }"],
+    ["fails before reading a form the caller built", "async () => { throw new TypeError('fetch failed'); }", "form"],
+  ] as const) {
+    it(`lets the process exit when the fetch ${name}`, async () => {
+      const script = `
+        const { createClient } = await import(process.argv[1]);
+        const form = new FormData();
+        form.append("file", new Blob(["a"]), "costs.csv");
+        const client = createClient({ token: "t", maxRetries: 0, fetch: ${fetch} });
+        const sent = client.POST("/v1/custom-providers/{providerId}/uploads", { params: { path: { providerId: "prv_1" } }, body: ${body} });
+        console.log(await sent.then(() => "sent", (error) => error.message));`;
+      const child = await runNode(["--input-type=module", "-e", script, PACKAGE_ENTRY], 20_000);
+
+      assert.equal(child.timedOut, false, `the process was still running after 20 seconds:\n${child.output}`);
+      assert.match(child.output, /^(sent|fetch failed)\n$/);
+    });
+  }
+});
 
 describe("errors", () => {
   it("throw the typed not-found error for a missing object", async () => {
