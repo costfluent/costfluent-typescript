@@ -2132,6 +2132,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cost-alerts/{alertId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive cost alert
+         * @description Archives a cost alert: it keeps its history, leaves the default list for the one with archived=true, and is never evaluated until it is restored.
+         *
+         *     Needs a token with `manageAlerts` on the workspace.
+         */
+        post: operations["ArchiveCostAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost-alerts/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk update cost alerts
+         * @description Makes one change to up to 100 cost alerts of a workspace, all or none: pause, resume, archive, restore, set the severity or set the channels.
+         *
+         *     Needs a token with `manageAlerts` on the workspace.
+         */
+        post: operations["BulkUpdateCostAlerts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cost-alerts": {
         parameters: {
             query?: never;
@@ -2189,6 +2233,28 @@ export interface paths {
          *     Needs a token with `manageAlerts` on the workspace.
          */
         delete: operations["DeleteCostAlert"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost-alerts/{alertId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate cost alert
+         * @description Creates a paused copy of a cost alert named "Copy of" it, with its threshold, scope, condition, grouping, severity and channels and none of its history.
+         *
+         *     Needs a token with `manageAlerts` on the workspace.
+         */
+        post: operations["DuplicateCostAlert"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2271,11 +2337,33 @@ export interface paths {
         put?: never;
         /**
          * Preview cost alert
-         * @description Replays an unsaved alert over the last settled days, 45 unless `days` says otherwise and at most 90, and returns the days it would have fired, the days it stayed silent while already triggered, and the notifications it would have sent, one per crossing. It reads today's cost, so cost that arrives late can change a past day, and a day it cannot state in the workspace's currency is unmeasured, never zero. Nothing is saved. A tagCoverageBelow alert is refused. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent. `budgetPercentage` references no budget; its name is kept for compatibility.
+         * @description Replays an unsaved alert over the last settled days, 45 unless `days` says otherwise and at most 90, and returns the days it would have fired, the days it stayed silent while already triggered, and the notifications it would have sent, one per crossing. It reads today's cost, so cost that arrives late can change a past day, and a day it cannot state in the workspace's currency is unmeasured, never zero. Nothing is saved. A tagCoverageBelow alert is refused, and so is a condition on anything but cost. A grouped condition is replayed per group over its eight largest groups, listed in `groups`; `groupsLeftOut` says whether more groups exist, which a created alert evaluates too. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent. `budgetPercentage` references no budget; its name is kept for compatibility.
          *
          *     Needs a token with `viewCosts` on the workspace.
          */
         post: operations["PreviewCostAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost-alerts/{alertId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore cost alert
+         * @description Restores an archived cost alert armed, so its next crossing fires, and answers it as stored.
+         *
+         *     Needs a token with `manageAlerts` on the workspace.
+         */
+        post: operations["RestoreCostAlert"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2298,6 +2386,28 @@ export interface paths {
          *     Needs a token with `manageAlerts` on the workspace.
          */
         post: operations["ResumeCostAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost-alerts/{alertId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send cost alert test
+         * @description Sends the alert's message to its channels now, marked a test, with its current figures. Nothing is recorded: no firing, event or state, so the alert fires on its next crossing as before. 409 when the alert has no channel. An organization may send 5 tests an hour; the next is 429.
+         *
+         *     Needs a token with `manageAlerts` on the workspace.
+         */
+        post: operations["SendCostAlertTest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2449,7 +2559,7 @@ export interface paths {
         put?: never;
         /**
          * Import business metric values
-         * @description Stores dated values, each replacing the amount the metric holds for its day and labels, so a repeated request changes nothing. An organization stores a bounded number of values across all its metrics: a request that would add past it is refused whole with 422 limit_exceeded, and one that only replaces stored values always passes.
+         * @description Stores dated values, each replacing the amount the metric holds for its day and labels, so a repeated request changes nothing. An organization stores a bounded number of values across all its metrics: a request that would add past it is refused whole with 422 limit_exceeded, and one that only replaces stored values always passes. A metric filled from a connection in the console takes no import while its source stands: 409.
          *
          *     Needs a token with `manageBusinessMetrics` on the workspace.
          */
@@ -3747,6 +3857,7 @@ export interface components {
             /** Format: date */
             month: string;
             isImported: boolean;
+            isImporting: boolean;
             /** Format: int64 */
             recordCount: number;
             /** Format: date-time */
@@ -4808,6 +4919,7 @@ export interface components {
             /** Format: date */
             comparisonEndDate?: string | null;
             measure: components["schemas"]["CostMeasure"];
+            countOf?: components["schemas"]["ReportGroupingResponse"] | null;
             unitCostMetricId?: components["schemas"]["BusinessMetricPublicId"] | null;
             unitCostLabelFilter: components["schemas"]["UnitCostLabelConditionResponse"][];
             unitCostCalculation: components["schemas"]["UnitCostCalculation"];
@@ -5273,30 +5385,6 @@ export interface components {
             cost: string;
         };
         GetCostSummaryRequest: Record<string, never>;
-        CostAlertCreatedResponse: {
-            id: components["schemas"]["CostAlertPublicId"];
-            name: string;
-        };
-        CostAlertPublicId: string;
-        CreateCostAlertRequest: {
-            workspaceId: components["schemas"]["WorkspacePublicId"];
-            name: string;
-            thresholdType: components["schemas"]["AlertThresholdType"];
-            /** Format: decimal */
-            thresholdValue: string;
-            comparisonPeriod?: components["schemas"]["ComparisonPeriod"] | null;
-            /** Format: decimal */
-            minimumAmount?: string | null;
-            providerIds?: components["schemas"]["ProviderPublicId"][] | null;
-            filter?: string | null;
-            appIds?: components["schemas"]["AppPublicId"][] | null;
-            /** Format: int32 */
-            evaluationFrequencyMinutes?: number;
-        };
-        AlertThresholdType: string;
-        /** @enum {string} */
-        ComparisonPeriod: "previousDay" | "previousWeek" | "previousMonth" | "sameDayLastMonth" | "previousQuarter";
-        DeleteCostAlertRequest: Record<string, never>;
         CostAlertResponse: {
             id: components["schemas"]["CostAlertPublicId"];
             name: string;
@@ -5329,6 +5417,8 @@ export interface components {
             /** Format: date-time */
             archivedAt?: string | null;
         };
+        CostAlertPublicId: string;
+        AlertThresholdType: string;
         AlertStatus: string;
         CostAlertConditionResponse: {
             /** Format: int32 */
@@ -5347,6 +5437,63 @@ export interface components {
         CostAlertDirection: string;
         CostAlertChangeBy: string;
         CostAlertMeasure: string;
+        ArchiveCostAlertRequest: Record<string, never>;
+        CostAlertsBulkUpdatedResponse: {
+            /** Format: int32 */
+            updated: number;
+        };
+        BulkUpdateCostAlertsRequest: {
+            workspaceId: components["schemas"]["WorkspacePublicId"];
+            alertIds: components["schemas"]["CostAlertPublicId"][];
+            action: components["schemas"]["CostAlertBulkAction"];
+            severity?: string | null;
+            appIds?: components["schemas"]["AppPublicId"][] | null;
+        };
+        /** @enum {string} */
+        CostAlertBulkAction: "pause" | "resume" | "archive" | "restore" | "setSeverity" | "setChannels";
+        CostAlertCreatedResponse: {
+            id: components["schemas"]["CostAlertPublicId"];
+            name: string;
+        };
+        CreateCostAlertRequest: {
+            workspaceId: components["schemas"]["WorkspacePublicId"];
+            name: string;
+            thresholdType: components["schemas"]["AlertThresholdType"];
+            /** Format: decimal */
+            thresholdValue: string;
+            comparisonPeriod?: components["schemas"]["ComparisonPeriod"] | null;
+            /** Format: decimal */
+            minimumAmount?: string | null;
+            providerIds?: components["schemas"]["ProviderPublicId"][] | null;
+            filter?: string | null;
+            appIds?: components["schemas"]["AppPublicId"][] | null;
+            /** Format: int32 */
+            evaluationFrequencyMinutes?: number;
+            condition?: components["schemas"]["CostAlertConditionRequest"] | null;
+            groupBy?: components["schemas"]["ReportGroupingRequest"] | null;
+            severity?: string | null;
+            unitCostMetricId?: components["schemas"]["BusinessMetricPublicId"] | null;
+            unitCostLabelFilter?: components["schemas"]["UnitCostLabelConditionRequest"][] | null;
+            /** Format: int32 */
+            unitCostScale?: number | null;
+        };
+        /** @enum {string} */
+        ComparisonPeriod: "previousDay" | "previousWeek" | "previousMonth" | "sameDayLastMonth" | "previousQuarter";
+        CostAlertConditionRequest: {
+            /** Format: int32 */
+            rollingDays?: number | null;
+            toDate?: string | null;
+            weekdays?: string[] | null;
+            compare: components["schemas"]["CostAlertCompare"];
+            /** Format: int32 */
+            shiftDays?: number | null;
+            compareFilter?: string | null;
+            direction: components["schemas"]["CostAlertDirection"];
+            by: components["schemas"]["CostAlertChangeBy"];
+            measure: components["schemas"]["CostAlertMeasure"];
+        };
+        DeleteCostAlertRequest: Record<string, never>;
+        DuplicateCostAlertRequest: Record<string, never>;
         GetCostAlertRequest: Record<string, never>;
         PaginatedResponseOfCostAlertEventResponse: {
             links: components["schemas"]["PaginationLinks"];
@@ -5402,6 +5549,8 @@ export interface components {
             /** Format: int32 */
             notifications: number;
             days: components["schemas"]["CostAlertPreviewDayResponse"][];
+            groups?: components["schemas"]["CostAlertPreviewGroupResponse"][] | null;
+            groupsLeftOut: boolean;
         };
         CostAlertPreviewDayResponse: {
             /** Format: date */
@@ -5413,6 +5562,20 @@ export interface components {
             breached?: boolean | null;
             notifies: boolean;
             suppressed: boolean;
+            groups?: components["schemas"]["CostAlertPreviewGroupDayResponse"][] | null;
+        };
+        CostAlertPreviewGroupDayResponse: {
+            key: string;
+            /** Format: decimal */
+            actual?: string | null;
+            /** Format: decimal */
+            comparison?: string | null;
+            breached?: boolean | null;
+            notifies: boolean;
+        };
+        CostAlertPreviewGroupResponse: {
+            key: string;
+            label: string;
         };
         PreviewCostAlertRequest: {
             workspaceId: components["schemas"]["WorkspacePublicId"];
@@ -5426,8 +5589,12 @@ export interface components {
             filter?: string | null;
             /** Format: int32 */
             days?: number | null;
+            condition?: components["schemas"]["CostAlertConditionRequest"] | null;
+            groupBy?: components["schemas"]["ReportGroupingRequest"] | null;
         };
+        RestoreCostAlertRequest: Record<string, never>;
         ResumeCostAlertRequest: Record<string, never>;
+        SendCostAlertTestRequest: Record<string, never>;
         UpdateCostAlertRouteRequest: {
             name?: string | null;
             thresholdType?: components["schemas"]["AlertThresholdType"] | null;
@@ -5444,6 +5611,14 @@ export interface components {
             appIds?: string[] | null;
             /** Format: int32 */
             evaluationFrequencyMinutes?: number | null;
+            condition?: components["schemas"]["CostAlertConditionRequest"] | null;
+            groupBy?: components["schemas"]["ReportGroupingRequest"] | null;
+            clearGroupBy?: boolean | null;
+            severity?: string | null;
+            unitCostMetricId?: components["schemas"]["BusinessMetricPublicId"] | null;
+            unitCostLabelFilter?: components["schemas"]["UnitCostLabelConditionRequest"][] | null;
+            /** Format: int32 */
+            unitCostScale?: number | null;
         };
         DpaStatusResponse: {
             required: boolean;
@@ -6188,12 +6363,32 @@ export interface components {
             /** Format: int64 */
             recordCount: number;
             shares: components["schemas"]["AllocationCoverageShare"][];
+            undistributed?: components["schemas"]["AllocationCoverageUndistributed"] | null;
         };
         SegmentSplitMethod: string;
         AllocationCoverageShare: {
             segmentId: string;
             /** Format: decimal */
             share: string;
+        };
+        AllocationCoverageUndistributed: {
+            /** Format: decimal */
+            unmappedLabels: string;
+            /** Format: decimal */
+            noUsage: string;
+            /** Format: decimal */
+            emptyJoinValue: string;
+            groupsWithoutUsage: components["schemas"]["AllocationCoverageGroupWithoutUsage"][];
+            /** Format: int32 */
+            groupsBeyondCap: number;
+            /** Format: double */
+            beyondCapShare: number;
+        };
+        AllocationCoverageGroupWithoutUsage: {
+            values: string[];
+            /** Format: decimal */
+            cost: string;
+            beyondCap: boolean;
         };
         GetAllocationCoverageRequest: Record<string, never>;
         PaginatedResponseOfSegmentResponse: {
@@ -18141,6 +18336,196 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    ArchiveCostAlert: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: {
+                /** @description Applies the write only while the resource still has this ETag, and answers 412 precondition_failed otherwise. Without it, the last write wins. */
+                "If-Match"?: string;
+            };
+            path: {
+                alertId: components["schemas"]["CostAlertPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description The stored version of the resource, to send back as If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAlertResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The If-Match header names a version the resource no longer has; read it again and retry */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    BulkUpdateCostAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateCostAlertsRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAlertsBulkUpdatedResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body arrived too slowly and the server stopped reading it; send it again */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body is larger than this operation accepts */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     ListCostAlerts: {
         parameters: {
             query: {
@@ -18628,6 +19013,106 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    DuplicateCostAlert: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: {
+                /** @description A unique value, at most 255 printable ASCII characters, such as a UUID, that makes retrying this create safe. A retry with the same key and the same request within 24 hours answers the first response again, marked Idempotent-Replayed: true, and creates nothing; the same key with another request answers 422 idempotency_key_reused. A key is kept only for a create that succeeded. Without it, every request creates. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                alertId: components["schemas"]["CostAlertPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAlertCreatedResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A request with this Idempotency-Key is still running; retry it shortly */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The Idempotency-Key was already used with another request to this operation; send this one under a new key */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     GetCostAlertEvents: {
         parameters: {
             query: {
@@ -19033,6 +19518,99 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    RestoreCostAlert: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: {
+                /** @description Applies the write only while the resource still has this ETag, and answers 412 precondition_failed otherwise. Without it, the last write wins. */
+                "If-Match"?: string;
+            };
+            path: {
+                alertId: components["schemas"]["CostAlertPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description The stored version of the resource, to send back as If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAlertResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The If-Match header names a version the resource no longer has; read it again and retry */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     ResumeCostAlert: {
         parameters: {
             query: {
@@ -19096,6 +19674,92 @@ export interface operations {
             };
             /** @description The If-Match header names a version the resource no longer has; read it again and retry */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    SendCostAlertTest: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: never;
+            path: {
+                alertId: components["schemas"]["CostAlertPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The alert names no channel to send to (conflict); nothing was sent */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20006,6 +20670,15 @@ export interface operations {
             };
             /** @description The request body arrived too slowly and the server stopped reading it; send it again */
             408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The metric is filled from a connection's source (conflict; the detail names the connection); nothing was stored. Remove the source in the console to import values */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
