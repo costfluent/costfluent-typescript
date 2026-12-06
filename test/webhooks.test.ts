@@ -7,6 +7,7 @@ import { verifyWebhook, WEBHOOK_TOLERANCE_SECONDS, WebhookVerificationError, web
 
 interface Vector {
   name: string;
+  secretPrefix?: string;
   secret: string;
   body: string;
   headers: Record<string, string>;
@@ -16,11 +17,13 @@ interface Vector {
 }
 
 // The Go SDK's vectors (costfluent/testdata/webhook-vectors.json in costfluent-go), copied here
-// unchanged: the Python client and the n8n trigger verify the same cases.
+// unchanged: the Python client and the n8n trigger verify the same cases. A case's secret is its
+// secretPrefix and secret joined, as the file never holds a whole whsec_ secret (its _comment says why).
 const vectors = JSON.parse(readFileSync(new URL("./webhook-vectors.json", import.meta.url), "utf8")) as {
   toleranceSeconds: number;
   cases: Vector[];
 };
+for (const c of vectors.cases) c.secret = (c.secretPrefix ?? "") + c.secret;
 const at = (seconds: number) => new Date(seconds * 1000);
 const refusal = (call: Promise<unknown>) =>
   call.then(
