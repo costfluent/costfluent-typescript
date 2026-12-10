@@ -580,6 +580,9 @@ describe("money", () => {
       idleCapacitySpread: "off",
       connectionsWithoutHours: [],
       includesSampleData: false,
+      amount: "billed",
+      amountUnstated: [],
+      billedThrough: [],
     };
     const api = new FakeApi(json(200, { links: { self: "/v1/costs" }, data: [point], meta }));
 
@@ -610,6 +613,8 @@ describe("report data", () => {
       clusterNames: { "c-prod-eu": "Production EU" },
       connectionsWithoutHours: [],
       includesSampleData: false,
+      amountUnstated: [],
+      billedThrough: [],
     };
     const api = new FakeApi(json(200, report));
 
