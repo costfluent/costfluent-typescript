@@ -1484,6 +1484,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dashboards/{dashboardId}/widgets/{widgetId}/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get dashboard widget data
+         * @description Returns a report widget's computed cost data as its dashboard shows it: the widget's report read through the dashboard's saved filter and over the dashboard's date range, unless the widget sets its own. A widget of another type has no cost data and is refused.
+         *
+         *     Needs a token with `viewDashboards` on the workspace to read the dashboard, `viewCosts` to read the widget's cost, and `viewCostReports` too for a widget whose report charts a business metric.
+         */
+        get: operations["GetDashboardWidgetData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dashboards/{dashboardId}/default": {
         parameters: {
             query?: never;
@@ -2163,7 +2185,7 @@ export interface paths {
         };
         /**
          * Get cost change tree
-         * @description A report's change as risers and fallers over one to three grouping slots, any a report takes (tags, virtual tags and segments included): the window against its comparison window, through the settled day as the report's change compares them, so level one sums to the report's change. Per direction, the `limit` largest level-one nodes past both thresholds and the three largest children of each that moved the same way; or, as a table, the `limit` largest rows of the deepest level. Name a saved report with `costReportId`, or give `startDate` and `endDate`. Part of change investigation: a plan without it is refused with 422 plan_upgrade_required.
+         * @description A report's change as risers and fallers over one to four grouping slots, any a report takes (tags, virtual tags and segments included): the window against its comparison window, through the settled day as the report's change compares them, so level one sums to the report's change. Per direction, the `limit` largest level-one nodes past both thresholds and the three largest children of each that moved the same way; or, as a table, the `limit` largest rows of the deepest level. Name a saved report with `costReportId`, or give `startDate` and `endDate`. Part of change investigation: a plan without it is refused with 422 plan_upgrade_required.
          *
          *     Needs a token with `viewCosts` on the workspace for every read, and `viewCostReports` too for a saved report named by costReportId.
          */
@@ -2185,7 +2207,7 @@ export interface paths {
         };
         /**
          * Get cost data
-         * @description Returns cost data grouped by up to three ordered dimensions, filtered by the supplied cost filter. A page holds up to 5,000 rows, and paging reaches 100,000 rows (page × limit): a larger read splits its date window into shorter ranges. Each row's `dimensions` object holds one value per `groupBy` slot, keyed by the slot: the dimension's name with a capital first letter (`ServiceName` for `groupBy=serviceName`), followed by a colon and the key for a tag or virtual tag (`Tag:team`, `VirtualTag:vtag_...`). An ungrouped read has an empty `dimensions`. The window is `startDate` and `endDate`, or a `dateInterval` such as `lastMonth`, resolved on the day the workspace's time zone shows now, UTC's without `workspaceId`; `meta.startDate`, `meta.endDate`, `meta.dateInterval` and `meta.timeZone` answer it. A named range ends on that day, so its last days can run past `meta.settledThrough`, whose cost is still arriving and can still change. A named range's `links` send the dates it resolved to in place of `dateInterval`, so every page reads the first page's window.
+         * @description Returns cost data grouped by up to four ordered dimensions, filtered by the supplied cost filter. A page holds up to 5,000 rows, and paging reaches 100,000 rows (page × limit): a larger read splits its date window into shorter ranges. Each row's `dimensions` object holds one value per `groupBy` slot, keyed by the slot: the dimension's name with a capital first letter (`ServiceName` for `groupBy=serviceName`), followed by a colon and the key for a tag or virtual tag (`Tag:team`, `VirtualTag:vtag_...`). An ungrouped read has an empty `dimensions`. The window is `startDate` and `endDate`, or a `dateInterval` such as `lastMonth`, resolved on the day the workspace's time zone shows now, UTC's without `workspaceId`; `meta.startDate`, `meta.endDate`, `meta.dateInterval` and `meta.timeZone` answer it. A named range ends on that day, so its last days can run past `meta.settledThrough`, whose cost is still arriving and can still change. A named range's `links` send the dates it resolved to in place of `dateInterval`, so every page reads the first page's window.
          *
          *     Needs a token with `viewCosts`; a workspace token lists its own workspace only.
          */
@@ -2347,7 +2369,7 @@ export interface paths {
         put?: never;
         /**
          * Create cost alert
-         * @description Creates a new cost alert. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent; `unitCostAbove`, the cost per unit of `unitCostMetricId` over the trailing seven settled days, as a report's unit cost line states it, rising above `thresholdValue`. `budgetPercentage` references no budget; its name is kept for compatibility.
+         * @description Creates a new cost alert. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent; `unitCostAbove`, the cost per unit of `unitCostMetricId` over the trailing seven settled days, as a report's unit cost line states it, rising above `thresholdValue`; `anomaly`, each value of `groupBy`, which it requires, scored on the last settled day against its own daily pattern as anomaly detection scores spend, firing once its cost is above its usual daily cost by at least `thresholdValue` in the alert's currency, where 0 tells every value that stands out. `budgetPercentage` references no budget; its name is kept for compatibility.
          *
          *     Needs a token with `manageAlerts` on the workspace.
          */
@@ -2374,7 +2396,7 @@ export interface paths {
         get: operations["GetCostAlert"];
         /**
          * Update cost alert
-         * @description Updates a cost alert and returns it as stored. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent; `unitCostAbove`, the cost per unit of `unitCostMetricId` over the trailing seven settled days, as a report's unit cost line states it, rising above `thresholdValue`. `budgetPercentage` references no budget; its name is kept for compatibility.
+         * @description Updates a cost alert and returns it as stored. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent; `unitCostAbove`, the cost per unit of `unitCostMetricId` over the trailing seven settled days, as a report's unit cost line states it, rising above `thresholdValue`; `anomaly`, each value of `groupBy`, which it requires, scored on the last settled day against its own daily pattern as anomaly detection scores spend, firing once its cost is above its usual daily cost by at least `thresholdValue` in the alert's currency, where 0 tells every value that stands out. `budgetPercentage` references no budget; its name is kept for compatibility.
          *
          *     Needs a token with `manageAlerts` on the workspace.
          */
@@ -2491,7 +2513,7 @@ export interface paths {
         put?: never;
         /**
          * Preview cost alert
-         * @description Replays an unsaved alert over the last settled days, 45 unless `days` says otherwise and at most 90, and returns the days it would have fired, the days it stayed silent while already triggered, and the notifications it would have sent, one per crossing. It reads today's cost, so cost that arrives late can change a past day, and a day it cannot state in the workspace's currency is unmeasured, never zero. Nothing is saved. A tagCoverageBelow alert is refused, and so is a condition on anything but cost. A unitCostAbove alert replays each day's seven-day cost per unit of `unitCostMetricId`, which it needs. A grouped condition is replayed per group over its eight largest groups, listed in `groups`; `groupsLeftOut` says whether more groups exist, which a created alert evaluates too. `message` is the message the latest notifying day, or `messageDay`, would have sent through the channel kind `appKey` names (email unless set), in English, from that day's figures; null when no day notifies. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent; `unitCostAbove`, the cost per unit of `unitCostMetricId` over the trailing seven settled days, as a report's unit cost line states it, rising above `thresholdValue`. `budgetPercentage` references no budget; its name is kept for compatibility.
+         * @description Replays an unsaved alert over the last settled days, 45 unless `days` says otherwise and at most 90, and returns the days it would have fired, the days it stayed silent while already triggered, and the notifications it would have sent, one per crossing. It reads today's cost, so cost that arrives late can change a past day, and a day it cannot state in the workspace's currency is unmeasured, never zero. Nothing is saved. A tagCoverageBelow alert is refused, and so is a condition on anything but cost. A unitCostAbove alert replays each day's seven-day cost per unit of `unitCostMetricId`, which it needs. A grouped condition is replayed per group over its eight largest groups, listed in `groups`; `groupsLeftOut` says whether more groups exist, which a created alert evaluates too. `message` is the message the latest notifying day, or `messageDay`, would have sent through the channel kind `appKey` names (email unless set), in English, from that day's figures; null when no day notifies. `thresholdType` sets what `thresholdValue` measures: `absolute`, the increase in cost against `comparisonPeriod`, in the alert's currency; `percentageIncrease`, that increase as a percentage; `budgetPercentage`, the month-to-date spend, from the 1st of the month through the last settled day, reaching `thresholdValue` in the alert's currency; `tagCoverageBelow`, the workspace's tag coverage falling below `thresholdValue` percent; `unitCostAbove`, the cost per unit of `unitCostMetricId` over the trailing seven settled days, as a report's unit cost line states it, rising above `thresholdValue`; `anomaly`, each value of `groupBy`, which it requires, scored on the last settled day against its own daily pattern as anomaly detection scores spend, firing once its cost is above its usual daily cost by at least `thresholdValue` in the alert's currency, where 0 tells every value that stands out. `budgetPercentage` references no budget; its name is kept for compatibility.
          *
          *     Needs a token with `viewCosts` on the workspace.
          */
@@ -2678,7 +2700,7 @@ export interface paths {
         get: operations["GetBusinessMetric"];
         /**
          * Update business metric
-         * @description Renames a business metric or its unit; its label columns stay.
+         * @description Renames a business metric or its unit, or changes how its days roll up and fill; its label columns stay.
          *
          *     Needs a token with `manageBusinessMetrics` on the workspace.
          */
@@ -3174,6 +3196,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/allocation/lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List allocation lookup tables
+         * @description Returns the workspace's lookup tables by name, paged, each without its entries.
+         *
+         *     Needs a token with `viewCostAllocation` on the workspace.
+         */
+        get: operations["ListAllocationLookups"];
+        put?: never;
+        /**
+         * Create an allocation lookup table
+         * @description Needs a token with `manageCostAllocation` on the workspace.
+         */
+        post: operations["CreateAllocationLookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/allocation/lookups/{lookupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an allocation lookup table with its entries
+         * @description Needs a token with `viewCostAllocation` on the workspace.
+         */
+        get: operations["GetAllocationLookup"];
+        /**
+         * Update an allocation lookup table
+         * @description Replaces the table's definition, and its entries when the body carries them. Lookups are read at query time, so a change restates every past month that reads the table.
+         *
+         *     Needs a token with `manageCostAllocation` on the workspace.
+         */
+        put: operations["UpdateAllocationLookup"];
+        post?: never;
+        /**
+         * Delete an allocation lookup table
+         * @description Removes the table and its entries. Lookups are read at query time, so the deletion restates every past month immediately.
+         *
+         *     Needs a token with `manageCostAllocation` on the workspace.
+         */
+        delete: operations["DeleteAllocationLookup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/allocation/lookups/{lookupId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an allocation lookup table's entries
+         * @description Replaces every entry and keeps the definition; a refused entry stores none of them.
+         *
+         *     Needs a token with `manageCostAllocation` on the workspace.
+         */
+        put: operations["ReplaceAllocationLookupEntries"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/allocation/rules": {
         parameters: {
             query?: never;
@@ -3338,6 +3440,28 @@ export interface paths {
          *     Needs a token with `viewCosts` and `viewCostAllocation` on the workspace.
          */
         post: operations["PreviewAllocationRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/allocation/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trace a cost line
+         * @description What the workspace's virtual tags and allocation rules make of one cost line you type: each enabled virtual tag's value and the branch that gave it, the enabled rule and segment that claim the line, and each lookup table column's value with the tag, entry or default that gave it. With `draftVirtualTagId` it also traces that tag's saved draft, which needs `manageTags`; with `candidateRule` it says whether an unsaved rule would claim the line at its priority, which needs what the rule preview needs of its filter. It reads no cost and writes nothing. 409 when `draftVirtualTagId` names a tag with no saved draft.
+         *
+         *     Needs a token with `viewCostAllocation` on the workspace for every line, `manageTags` too to trace a tag's draft (draftVirtualTagId), and `viewCosts` too to try an unsaved rule (candidateRule).
+         */
+        post: operations["TraceCostLine"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4436,7 +4560,7 @@ export interface components {
             key?: string | null;
         };
         /** @enum {string} */
-        CostGroupDimension: "provider" | "providerName" | "subAccount" | "serviceName" | "region" | "resourceName" | "chargeCategory" | "tag" | "virtualTag" | "segment" | "cluster" | "namespace" | "billingAccount" | "serviceCategory" | "serviceSubcategory" | "usageUnit" | "chargeClass" | "tagged" | "resourceId" | "commitmentStatus" | "commitmentType" | "pricingCategory" | "sku" | "commitmentId" | "operation" | "chargeDescription" | "resourceType" | "productFamily" | "skuId" | "invoiceId" | "invoiceIssuer" | "billingPeriod" | "resourceGroup" | "availabilityZone" | "chargeFrequency" | "marketplace" | "regionCountry" | "workload" | "nodePool" | "machineType" | "machineFamily";
+        CostGroupDimension: "provider" | "providerName" | "subAccount" | "serviceName" | "region" | "resourceName" | "chargeCategory" | "tag" | "virtualTag" | "segment" | "cluster" | "namespace" | "billingAccount" | "serviceCategory" | "serviceSubcategory" | "usageUnit" | "chargeClass" | "tagged" | "resourceId" | "commitmentStatus" | "commitmentType" | "pricingCategory" | "sku" | "commitmentId" | "operation" | "chargeDescription" | "resourceType" | "productFamily" | "skuId" | "invoiceId" | "invoiceIssuer" | "billingPeriod" | "resourceGroup" | "availabilityZone" | "chargeFrequency" | "marketplace" | "regionCountry" | "workload" | "nodePool" | "machineType" | "machineFamily" | "lookupColumn";
         DashboardWidgetCreatedResponse: {
             id: components["schemas"]["DashboardWidgetPublicId"];
             title: string;
@@ -4571,6 +4695,175 @@ export interface components {
         DeleteDashboardRequest: Record<string, never>;
         DeleteDashboardWidgetRequest: Record<string, never>;
         GetDashboardRequest: Record<string, never>;
+        CostReportDataResponse: {
+            summary: components["schemas"]["ReportSummaryResponse"];
+            series: components["schemas"]["ReportTimeSeriesResponse"][];
+            breakdown: components["schemas"]["ReportBreakdownResponse"][];
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: date */
+            historyFloor?: string | null;
+            comparison?: components["schemas"]["ReportComparisonResponse"] | null;
+            /** Format: date */
+            comparisonHistoryFloor?: string | null;
+            connectionsWithoutHours: components["schemas"]["ProviderPublicId"][];
+            amountUnstated: components["schemas"]["ProviderUnstatedCost"][];
+            forecast?: components["schemas"]["ReportForecastResponse"] | null;
+            /** Format: date */
+            dataThrough?: string | null;
+            billedThrough: components["schemas"]["BilledThroughConnection"][];
+            /** Format: date */
+            settledThrough?: string | null;
+            includesSampleData: boolean;
+            unitCost?: components["schemas"]["ReportUnitCostResponse"] | null;
+            resourceNames?: {
+                [key: string]: string;
+            } | null;
+            accountNames?: {
+                [key: string]: string;
+            } | null;
+            clusterNames?: {
+                [key: string]: string;
+            } | null;
+        };
+        ReportSummaryResponse: {
+            /** Format: decimal */
+            totalCost?: string | null;
+            /** Format: decimal */
+            totalEstimatedCost?: string | null;
+            /** Format: decimal */
+            previousPeriodCost?: string | null;
+            /** Format: double */
+            changePercent?: number | null;
+            /** Format: date */
+            comparedThrough?: string | null;
+            /** Format: decimal */
+            comparedCost?: string | null;
+            /** Format: date */
+            previousComparedThrough?: string | null;
+            currency?: string | null;
+            presentation: components["schemas"]["CurrencyPresentation"];
+            measure: components["schemas"]["CostMeasure"];
+            countOf?: components["schemas"]["ReportGroupingResponse"] | null;
+            totalsByUnit: components["schemas"]["UnitQuantity"][];
+        };
+        CostMeasure: string;
+        UnitQuantity: {
+            unit: string;
+            /** Format: double */
+            quantity: number;
+        };
+        ReportTimeSeriesResponse: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            hour?: string | null;
+            groups: components["schemas"]["ReportGroupResponse"][];
+        };
+        ReportGroupResponse: {
+            keys: string[];
+            currency?: string | null;
+            isOther: boolean;
+            /** Format: decimal */
+            cost: string;
+            /** Format: decimal */
+            estimatedCost?: string | null;
+            unit?: string | null;
+        };
+        ReportBreakdownResponse: {
+            keys: string[];
+            currency?: string | null;
+            isOther: boolean;
+            /** Format: decimal */
+            cost: string;
+            /** Format: decimal */
+            estimatedCost?: string | null;
+            /** Format: double */
+            percent: number;
+            unit?: string | null;
+            /** Format: decimal */
+            previousCost?: string | null;
+            /** Format: decimal */
+            comparedCost?: string | null;
+            /** Format: double */
+            changePercent?: number | null;
+            /** Format: double */
+            unitPrice?: number | null;
+        };
+        ReportComparisonResponse: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            series: components["schemas"]["ReportComparisonPointResponse"][];
+            samePeriodLastYear: boolean;
+        };
+        ReportComparisonPointResponse: {
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            previousDate: string;
+            /** Format: date-time */
+            hour?: string | null;
+            /** Format: date-time */
+            previousHour?: string | null;
+            /** Format: decimal */
+            cost: string;
+        };
+        ProviderUnstatedCost: {
+            provider: string;
+            /** Format: decimal */
+            cost?: string | null;
+        };
+        ReportForecastResponse: {
+            series: components["schemas"]["ReportForecastPointResponse"][];
+        };
+        ReportForecastPointResponse: {
+            /** Format: date */
+            date: string;
+            /** Format: decimal */
+            amount: string;
+            /** Format: decimal */
+            lowerBound: string;
+            /** Format: decimal */
+            upperBound: string;
+        };
+        BilledThroughConnection: {
+            providerId: components["schemas"]["ProviderPublicId"];
+            providerName: string;
+            providerKey: components["schemas"]["ProviderKey"];
+            /** Format: date */
+            billedThrough?: string | null;
+        };
+        ReportUnitCostResponse: {
+            metricId: components["schemas"]["BusinessMetricPublicId"];
+            name: string;
+            unit: string;
+            calculation: components["schemas"]["UnitCostCalculation"];
+            /** Format: int32 */
+            scale: number;
+            currency?: string | null;
+            /** Format: decimal */
+            average?: string | null;
+            /** Format: double */
+            metricChangePercent?: number | null;
+            series: components["schemas"]["ReportUnitCostPointResponse"][];
+        };
+        BusinessMetricPublicId: string;
+        UnitCostCalculation: string;
+        ReportUnitCostPointResponse: {
+            /** Format: date */
+            date: string;
+            /** Format: decimal */
+            metricAmount?: string | null;
+            /** Format: decimal */
+            unitCost?: string | null;
+            /** Format: decimal */
+            value?: string | null;
+        };
+        GetDashboardWidgetDataRequest: Record<string, never>;
         GetDashboardWidgetRequest: Record<string, never>;
         PaginatedResponseOfDashboardResponse: {
             links: components["schemas"]["PaginationLinks"];
@@ -5005,6 +5298,7 @@ export interface components {
             chartAxis?: components["schemas"]["ChartAxis"] | null;
             dateBin?: components["schemas"]["DateBin"] | null;
             settings?: components["schemas"]["CostReportSettingsRequest"] | null;
+            savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
         };
         /** @enum {string} */
         ChartType: "line" | "bar" | "stackedBar" | "area" | "pie" | "table" | "waterfall";
@@ -5023,6 +5317,7 @@ export interface components {
             /** Format: date */
             comparisonEndDate?: string | null;
             measure?: components["schemas"]["CostMeasure"] | null;
+            countOf?: components["schemas"]["ReportGroupingRequest"] | null;
             unitCostMetricId?: components["schemas"]["BusinessMetricPublicId"] | null;
             unitCostLabelFilter?: components["schemas"]["UnitCostLabelConditionRequest"][] | null;
             unitCostCalculation?: components["schemas"]["UnitCostCalculation"] | null;
@@ -5031,178 +5326,11 @@ export interface components {
             comparisonMode?: components["schemas"]["ComparisonMode"] | null;
             includeEstimates?: boolean | null;
         };
-        CostMeasure: string;
-        BusinessMetricPublicId: string;
         UnitCostLabelConditionRequest: {
             key: string;
             values: string[];
         };
-        UnitCostCalculation: string;
         DeleteCostReportRequest: Record<string, never>;
-        CostReportDataResponse: {
-            summary: components["schemas"]["ReportSummaryResponse"];
-            series: components["schemas"]["ReportTimeSeriesResponse"][];
-            breakdown: components["schemas"]["ReportBreakdownResponse"][];
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** Format: date */
-            historyFloor?: string | null;
-            comparison?: components["schemas"]["ReportComparisonResponse"] | null;
-            /** Format: date */
-            comparisonHistoryFloor?: string | null;
-            connectionsWithoutHours: components["schemas"]["ProviderPublicId"][];
-            amountUnstated: components["schemas"]["ProviderUnstatedCost"][];
-            forecast?: components["schemas"]["ReportForecastResponse"] | null;
-            /** Format: date */
-            dataThrough?: string | null;
-            billedThrough: components["schemas"]["BilledThroughConnection"][];
-            /** Format: date */
-            settledThrough?: string | null;
-            includesSampleData: boolean;
-            unitCost?: components["schemas"]["ReportUnitCostResponse"] | null;
-            resourceNames?: {
-                [key: string]: string;
-            } | null;
-            accountNames?: {
-                [key: string]: string;
-            } | null;
-            clusterNames?: {
-                [key: string]: string;
-            } | null;
-        };
-        ReportSummaryResponse: {
-            /** Format: decimal */
-            totalCost?: string | null;
-            /** Format: decimal */
-            totalEstimatedCost?: string | null;
-            /** Format: decimal */
-            previousPeriodCost?: string | null;
-            /** Format: double */
-            changePercent?: number | null;
-            /** Format: date */
-            comparedThrough?: string | null;
-            /** Format: decimal */
-            comparedCost?: string | null;
-            /** Format: date */
-            previousComparedThrough?: string | null;
-            currency?: string | null;
-            presentation: components["schemas"]["CurrencyPresentation"];
-            measure: components["schemas"]["CostMeasure"];
-            totalsByUnit: components["schemas"]["UnitQuantity"][];
-        };
-        UnitQuantity: {
-            unit: string;
-            /** Format: double */
-            quantity: number;
-        };
-        ReportTimeSeriesResponse: {
-            /** Format: date */
-            date: string;
-            /** Format: date-time */
-            hour?: string | null;
-            groups: components["schemas"]["ReportGroupResponse"][];
-        };
-        ReportGroupResponse: {
-            keys: string[];
-            currency?: string | null;
-            isOther: boolean;
-            /** Format: decimal */
-            cost: string;
-            /** Format: decimal */
-            estimatedCost?: string | null;
-            unit?: string | null;
-        };
-        ReportBreakdownResponse: {
-            keys: string[];
-            currency?: string | null;
-            isOther: boolean;
-            /** Format: decimal */
-            cost: string;
-            /** Format: decimal */
-            estimatedCost?: string | null;
-            /** Format: double */
-            percent: number;
-            unit?: string | null;
-            /** Format: decimal */
-            previousCost?: string | null;
-            /** Format: decimal */
-            comparedCost?: string | null;
-            /** Format: double */
-            changePercent?: number | null;
-            /** Format: double */
-            unitPrice?: number | null;
-        };
-        ReportComparisonResponse: {
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            series: components["schemas"]["ReportComparisonPointResponse"][];
-            samePeriodLastYear: boolean;
-        };
-        ReportComparisonPointResponse: {
-            /** Format: date */
-            date: string;
-            /** Format: date */
-            previousDate: string;
-            /** Format: date-time */
-            hour?: string | null;
-            /** Format: date-time */
-            previousHour?: string | null;
-            /** Format: decimal */
-            cost: string;
-        };
-        ProviderUnstatedCost: {
-            provider: string;
-            /** Format: decimal */
-            cost?: string | null;
-        };
-        ReportForecastResponse: {
-            series: components["schemas"]["ReportForecastPointResponse"][];
-        };
-        ReportForecastPointResponse: {
-            /** Format: date */
-            date: string;
-            /** Format: decimal */
-            amount: string;
-            /** Format: decimal */
-            lowerBound: string;
-            /** Format: decimal */
-            upperBound: string;
-        };
-        BilledThroughConnection: {
-            providerId: components["schemas"]["ProviderPublicId"];
-            providerName: string;
-            providerKey: components["schemas"]["ProviderKey"];
-            /** Format: date */
-            billedThrough?: string | null;
-        };
-        ReportUnitCostResponse: {
-            metricId: components["schemas"]["BusinessMetricPublicId"];
-            name: string;
-            unit: string;
-            calculation: components["schemas"]["UnitCostCalculation"];
-            /** Format: int32 */
-            scale: number;
-            currency?: string | null;
-            /** Format: decimal */
-            average?: string | null;
-            /** Format: double */
-            metricChangePercent?: number | null;
-            series: components["schemas"]["ReportUnitCostPointResponse"][];
-        };
-        ReportUnitCostPointResponse: {
-            /** Format: date */
-            date: string;
-            /** Format: decimal */
-            metricAmount?: string | null;
-            /** Format: decimal */
-            unitCost?: string | null;
-            /** Format: decimal */
-            value?: string | null;
-        };
         GetCostReportDataRequest: Record<string, never>;
         CostReportResponse: {
             id: components["schemas"]["CostReportPublicId"];
@@ -5281,6 +5409,7 @@ export interface components {
             chartType?: components["schemas"]["ChartType"];
             dateBin?: components["schemas"]["DateBin"] | null;
             settings?: components["schemas"]["CostReportSettingsRequest"] | null;
+            savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
         };
         UpdateCostReportRequest: {
             title?: string | null;
@@ -5300,6 +5429,8 @@ export interface components {
             chartAxis?: components["schemas"]["ChartAxis"] | null;
             dateBin?: components["schemas"]["DateBin"] | null;
             settings?: components["schemas"]["CostReportSettingsRequest"] | null;
+            savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
+            clearSavedFilter?: boolean | null;
         };
         CostFilterTranslationResponse: {
             filter?: string | null;
@@ -5571,6 +5702,7 @@ export interface components {
             timeZone: string;
             granularity: components["schemas"]["DateBin"];
             measure: components["schemas"]["CostMeasure"];
+            countOf?: components["schemas"]["ReportGroupingResponse"] | null;
             /** Format: int32 */
             totalRecords: number;
             /** Format: decimal */
@@ -5747,6 +5879,7 @@ export interface components {
             /** Format: date-time */
             archivedAt?: string | null;
             amount?: components["schemas"]["CostAmount"] | null;
+            blocks?: components["schemas"]["CostReportSubscriptionBlockResponse"][] | null;
         };
         CostAlertPublicId: string;
         AlertThresholdType: string;
@@ -5808,6 +5941,8 @@ export interface components {
             /** Format: int32 */
             unitCostScale?: number | null;
             amount?: components["schemas"]["CostAmount"] | null;
+            blocks?: components["schemas"]["CostReportSubscriptionBlockRequest"][] | null;
+            savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
         };
         /** @enum {string} */
         ComparisonPeriod: "previousDay" | "previousWeek" | "previousMonth" | "sameDayLastMonth" | "previousQuarter";
@@ -5944,6 +6079,7 @@ export interface components {
             /** Format: date */
             messageDay?: string | null;
             appKey?: components["schemas"]["AppKey"] | null;
+            savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
         };
         RestoreCostAlertRequest: Record<string, never>;
         ResumeCostAlertRequest: Record<string, never>;
@@ -5973,6 +6109,9 @@ export interface components {
             /** Format: int32 */
             unitCostScale?: number | null;
             amount?: components["schemas"]["CostAmount"] | null;
+            blocks?: components["schemas"]["CostReportSubscriptionBlockRequest"][] | null;
+            savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
+            clearSavedFilter?: boolean | null;
         };
         DpaStatusResponse: {
             required: boolean;
@@ -6088,6 +6227,8 @@ export interface components {
             name: string;
             unit: string;
             labelColumns?: string[] | null;
+            rollUp?: components["schemas"]["MetricRollUp"] | null;
+            gapFill?: components["schemas"]["MetricGapFill"] | null;
         };
         BusinessMetricRequest: Record<string, never>;
         BusinessMetricImportResponse: {
@@ -6132,6 +6273,8 @@ export interface components {
         UpdateBusinessMetricRequest: {
             name?: string | null;
             unit?: string | null;
+            rollUp?: components["schemas"]["MetricRollUp"] | null;
+            gapFill?: components["schemas"]["MetricGapFill"] | null;
         };
         BudgetResponse: {
             id: components["schemas"]["BudgetPublicId"];
@@ -6592,6 +6735,7 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string | null;
             appliesTo?: string | null;
+            category?: components["schemas"]["AnnotationCategory"] | null;
         };
         AnnotationIdRequest: Record<string, never>;
         PaginatedResponseOfAnnotationResponse: {
@@ -6625,7 +6769,77 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string | null;
             appliesTo?: string | null;
+            category?: components["schemas"]["AnnotationCategory"] | null;
         };
+        PaginatedResponseOfAllocationLookupResponse: {
+            links: components["schemas"]["PaginationLinks"];
+            data: components["schemas"]["AllocationLookupResponse"][];
+        };
+        AllocationLookupResponse: {
+            id: components["schemas"]["AllocationLookupPublicId"];
+            name: string;
+            keyField: string;
+            keyTagKey?: string | null;
+            columns: components["schemas"]["AllocationLookupColumnResponse"][];
+            filter?: string | null;
+            /** Format: int32 */
+            entryCount?: number | null;
+            entries?: components["schemas"]["AllocationLookupEntryResponse"][] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        AllocationLookupPublicId: string;
+        AllocationLookupColumnResponse: {
+            name: string;
+            defaultValue: string;
+            preferTagKey?: string | null;
+        };
+        AllocationLookupEntryResponse: {
+            key: string;
+            values: string[];
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validUntil?: string | null;
+        };
+        ListAllocationLookupsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        GetAllocationLookupRequest: Record<string, never>;
+        CreateAllocationLookupRequest: {
+            workspaceId: components["schemas"]["WorkspacePublicId"];
+            name: string;
+            keyField: string;
+            keyTagKey?: string | null;
+            columns: components["schemas"]["AllocationLookupColumnRequest"][];
+            filter?: string | null;
+            entries?: components["schemas"]["AllocationLookupEntryRequest"][] | null;
+        };
+        AllocationLookupColumnRequest: {
+            name: string;
+            defaultValue: string;
+            preferTagKey?: string | null;
+        };
+        AllocationLookupEntryRequest: {
+            key: string;
+            values: string[];
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validUntil?: string | null;
+        };
+        UpdateAllocationLookupRequest: {
+            name: string;
+            keyField: string;
+            keyTagKey?: string | null;
+            columns: components["schemas"]["AllocationLookupColumnRequest"][];
+            filter?: string | null;
+            entries?: components["schemas"]["AllocationLookupEntryRequest"][] | null;
+        };
+        ReplaceAllocationLookupEntriesRequest: {
+            entries: components["schemas"]["AllocationLookupEntryRequest"][];
+        };
+        DeleteAllocationLookupRequest: Record<string, never>;
         PaginatedResponseOfAllocationRuleResponse: {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["AllocationRuleResponse"][];
@@ -6775,11 +6989,15 @@ export interface components {
         SegmentSplitResponse: {
             method: components["schemas"]["SegmentSplitMethod"];
             targets: components["schemas"]["SegmentSplitTargetResponse"][];
+            metricId?: components["schemas"]["BusinessMetricPublicId"] | null;
+            labelColumn?: string | null;
         };
         SegmentSplitTargetResponse: {
             segmentId: components["schemas"]["SegmentPublicId"];
             /** Format: double */
             percent?: number | null;
+            matchValues: string[];
+            matchPattern?: string | null;
         };
         ListSegmentsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
         CreateSegmentRequest: {
@@ -6795,13 +7013,17 @@ export interface components {
         SegmentSplitRequest: {
             method?: components["schemas"]["SegmentSplitMethodValue"];
             targets?: components["schemas"]["SegmentSplitTargetRequest"][];
+            metricId?: components["schemas"]["BusinessMetricPublicId"] | null;
+            labelColumn?: string | null;
         };
         /** @enum {string} */
-        SegmentSplitMethodValue: "proportional" | "even" | "percent";
+        SegmentSplitMethodValue: "proportional" | "even" | "percent" | "metric";
         SegmentSplitTargetRequest: {
             segmentId: components["schemas"]["SegmentPublicId"];
             /** Format: double */
             percent?: number | null;
+            matchValues?: string[] | null;
+            matchPattern?: string | null;
         };
         UpdateSegmentRequest: {
             teamId?: components["schemas"]["TeamPublicId"] | null;
@@ -6851,6 +7073,75 @@ export interface components {
             endDate: string;
             filter: string;
             segmentId: components["schemas"]["SegmentPublicId"];
+            /** Format: int32 */
+            priority?: number;
+        };
+        TraceCostLineResponse: {
+            virtualTags: components["schemas"]["TracedVirtualTagResponse"][];
+            draft?: components["schemas"]["TracedVirtualTagResponse"] | null;
+            allocation: components["schemas"]["TracedAllocationResponse"];
+            candidateClaims?: boolean | null;
+            lookups: components["schemas"]["TracedLookupColumnResponse"][];
+        };
+        TracedVirtualTagResponse: {
+            virtualTagId: components["schemas"]["VirtualTagPublicId"];
+            key: string;
+            value: string;
+            source: components["schemas"]["VirtualTagValueSource"];
+            tagKey?: string | null;
+            /** Format: int32 */
+            ruleIndex?: number | null;
+            valueMapped: boolean;
+        };
+        VirtualTagValueSource: string;
+        TracedAllocationResponse: {
+            ruleId?: components["schemas"]["AllocationRulePublicId"] | null;
+            ruleName?: string | null;
+            segmentId?: components["schemas"]["SegmentPublicId"] | null;
+            segmentName?: string | null;
+            segmentShared?: boolean | null;
+        };
+        TracedLookupColumnResponse: {
+            lookupId: components["schemas"]["AllocationLookupPublicId"];
+            lookupName: string;
+            column: string;
+            value: string;
+            source: components["schemas"]["AllocationLookupValueSource"];
+            entryKey?: string | null;
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validUntil?: string | null;
+        };
+        AllocationLookupValueSource: string;
+        TraceCostLineRequest: {
+            workspaceId: components["schemas"]["WorkspacePublicId"];
+            row: components["schemas"]["TraceCostLineRow"];
+            draftVirtualTagId?: components["schemas"]["VirtualTagPublicId"] | null;
+            candidateRule?: components["schemas"]["TraceCandidateRule"] | null;
+        };
+        TraceCostLineRow: {
+            provider?: components["schemas"]["ProviderKey"] | null;
+            billingAccount?: string | null;
+            subAccount?: string | null;
+            serviceName?: string | null;
+            serviceCategory?: string | null;
+            region?: string | null;
+            resourceGroup?: string | null;
+            cluster?: string | null;
+            namespace?: string | null;
+            chargeCategory?: string | null;
+            /** Format: date */
+            chargeDate?: string | null;
+            tags?: components["schemas"]["TraceCostLineTag"][] | null;
+        };
+        TraceCostLineTag: {
+            key?: string;
+            value?: string;
+        };
+        TraceCandidateRule: {
+            filter?: string;
+            segmentId?: components["schemas"]["SegmentPublicId"];
             /** Format: int32 */
             priority?: number;
         };
@@ -15257,6 +15548,95 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    GetDashboardWidgetData: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: never;
+            path: {
+                dashboardId: components["schemas"]["DashboardPublicId"];
+                widgetId: components["schemas"]["DashboardWidgetPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostReportDataResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The read needs more time or memory than one request may use; narrow the date range, filters or grouping */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     SetDashboardDefault: {
         parameters: {
             query?: never;
@@ -18819,7 +19199,7 @@ export interface operations {
                     "application/json": components["schemas"]["CostChangeTreeResponse"];
                 };
             };
-            /** @description neither costReportId nor both dates, or a definition beside costReportId; groupBy holds none or more than three slots; limit is outside 5 to 50; a negative threshold; or the saved report does not compare */
+            /** @description neither costReportId nor both dates, or a definition beside costReportId; groupBy holds none or more than four slots; limit is outside 5 to 50; a negative threshold; or the saved report does not compare */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18896,7 +19276,7 @@ export interface operations {
                 endDate?: string | null;
                 workspaceId?: components["schemas"]["WorkspacePublicId"] | null;
                 granularity?: components["schemas"]["DateBin"];
-                /** @description Up to three grouping slots, repeated in order: `groupBy=serviceName&groupBy=tag:team`. A slot is one of `provider`, `providerName`, `subAccount`, `serviceName`, `region`, `resourceName`, `chargeCategory`, `segment`, `cluster`, `namespace`, `billingAccount`, `serviceCategory`, `serviceSubcategory`, `usageUnit`, `chargeClass`, `tagged`, `resourceId`, `commitmentStatus`, `commitmentType`, `pricingCategory`, `sku`, `commitmentId`, `operation`, `chargeDescription`, `resourceType`, `productFamily`, `skuId`, `invoiceId`, `invoiceIssuer`, `billingPeriod`, `resourceGroup`, `availabilityZone`, `chargeFrequency`, `marketplace`, `regionCountry`, `workload`, `nodePool`, `machineType`, `machineFamily`, or `tag:<key>` for a tag key and `virtualTag:<id>` for a virtual tag's id. Names match in any case. A `segment` or `virtualTag` slot needs `workspaceId`. The operation's description says how each row's `dimensions` is keyed. */
+                /** @description Up to four grouping slots, repeated in order: `groupBy=serviceName&groupBy=tag:team`. A slot is one of `provider`, `providerName`, `subAccount`, `serviceName`, `region`, `resourceName`, `chargeCategory`, `segment`, `cluster`, `namespace`, `billingAccount`, `serviceCategory`, `serviceSubcategory`, `usageUnit`, `chargeClass`, `tagged`, `resourceId`, `commitmentStatus`, `commitmentType`, `pricingCategory`, `sku`, `commitmentId`, `operation`, `chargeDescription`, `resourceType`, `productFamily`, `skuId`, `invoiceId`, `invoiceIssuer`, `billingPeriod`, `resourceGroup`, `availabilityZone`, `chargeFrequency`, `marketplace`, `regionCountry`, `workload`, `nodePool`, `machineType`, `machineFamily`, or `tag:<key>` for a tag key and `virtualTag:<id>` for a virtual tag's id. Names match in any case. A `segment` or `virtualTag` slot needs `workspaceId`. The operation's description says how each row's `dimensions` is keyed. */
                 groupBy?: string[] | null;
                 cloudAccountIds?: string[] | null;
                 filter?: string | null;
@@ -18906,6 +19286,7 @@ export interface operations {
                 amortize?: boolean;
                 amount?: components["schemas"]["CostAmount"] | null;
                 measure?: components["schemas"]["CostMeasure"] | null;
+                countOf?: string | null;
                 /** @description The `meta.dataVersion` of an earlier page of the same read. With it, a page is refused with 409 when a sync changed the data the read covers since that page, rather than read from the changed data, whose rows can repeat or skip ones already read; read the window again from page 1. With `includeEstimates=true` a UTC midnight since that page changes the version too, since the new day takes an estimate. The `links` of a request that sends it carry it. Omitted, each page is read from whatever is committed when it is requested. */
                 dataVersion?: string | null;
                 /** @description Adds the unbilled-day estimates of each source billed by the month beside the billed cost: its last billed month's cost per day, carried onto each later day up to yesterday until the next bill replaces them. They are read apart, as `totalEstimatedCost` and each row's `estimatedCost`, and every other figure stays billed. These are not the cost-of-change estimates of `/v1/cost-estimates`. Omitted or false, the response carries neither field. A row of estimates alone, a day such a source has no bill for yet, reads `cost`, `listCost` and `amortizedCost` 0 and its estimate in `estimatedCost`; a row with nothing estimated reads `estimatedCost` 0, as every row of a `measure=usage`, `measure=count` or `granularity=hour` read does, which carry no estimate. */
@@ -23526,7 +23907,7 @@ export interface operations {
                     "application/json": components["schemas"]["AnnotationResponse"];
                 };
             };
-            /** @description text is missing or longer than 1,000 characters; costReportIds names no report or more than ten, or any with wholeWorkspace; neither date nor occurredAt is given, or date is not occurredAt's day; a tag, the url, a context entry or appliesTo is not one a note may carry */
+            /** @description text is missing or longer than 1,000 characters; costReportIds names no report or more than ten, or any with wholeWorkspace; neither date nor occurredAt is given, or date is not occurredAt's day; a tag, the url, a context entry or appliesTo is not one a note may carry, or the category is not business, technical or provider */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -23731,7 +24112,7 @@ export interface operations {
                     "application/json": components["schemas"]["AnnotationResponse"];
                 };
             };
-            /** @description text is missing or longer than 1,000 characters; costReportIds names no report or more than ten, or any on a whole-workspace note; date is not occurredAt's day; a tag, the url, a context entry or appliesTo is not one a note may carry */
+            /** @description text is missing or longer than 1,000 characters; costReportIds names no report or more than ten, or any on a whole-workspace note; date is not occurredAt's day; a tag, the url, a context entry or appliesTo is not one a note may carry, or the category is not business, technical or provider */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24154,6 +24535,607 @@ export interface operations {
             };
             /** @description The If-Match header names a version the resource no longer has; read it again and retry */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    ListAllocationLookups: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
+                page?: number;
+                /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponseOfAllocationLookupResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    CreateAllocationLookup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A unique value, at most 255 printable ASCII characters, such as a UUID, that makes retrying this create safe. A retry with the same key and the same request within 24 hours answers the first response again, marked Idempotent-Replayed: true, and creates nothing; the same key with another request answers 422 idempotency_key_reused. A key is kept only for a create that succeeded. Without it, every request creates. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAllocationLookupRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The stored version of the resource, to send back as If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationLookupResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body arrived too slowly and the server stopped reading it; send it again */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A request with this Idempotency-Key is still running; retry it shortly */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body is larger than this operation accepts */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The Idempotency-Key was already used with another request to this operation; send this one under a new key */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    GetAllocationLookup: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: never;
+            path: {
+                lookupId: components["schemas"]["AllocationLookupPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description The stored version of the resource, to send back as If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationLookupResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    UpdateAllocationLookup: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: {
+                /** @description Applies the write only while the resource still has this ETag, and answers 412 precondition_failed otherwise. Without it, the last write wins. */
+                "If-Match"?: string;
+            };
+            path: {
+                lookupId: components["schemas"]["AllocationLookupPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAllocationLookupRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description The stored version of the resource, to send back as If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationLookupResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body arrived too slowly and the server stopped reading it; send it again */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The If-Match header names a version the resource no longer has; read it again and retry */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body is larger than this operation accepts */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    DeleteAllocationLookup: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: {
+                /** @description Applies the write only while the resource still has this ETag, and answers 412 precondition_failed otherwise. Without it, the last write wins. */
+                "If-Match"?: string;
+            };
+            path: {
+                lookupId: components["schemas"]["AllocationLookupPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The If-Match header names a version the resource no longer has; read it again and retry */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    ReplaceAllocationLookupEntries: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+            };
+            header?: {
+                /** @description Applies the write only while the resource still has this ETag, and answers 412 precondition_failed otherwise. Without it, the last write wins. */
+                "If-Match"?: string;
+            };
+            path: {
+                lookupId: components["schemas"]["AllocationLookupPublicId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceAllocationLookupEntriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description The stored version of the resource, to send back as If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationLookupResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body arrived too slowly and the server stopped reading it; send it again */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The If-Match header names a version the resource no longer has; read it again and retry */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body is larger than this operation accepts */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25276,6 +26258,112 @@ export interface operations {
             };
             /** @description The read needs more time or memory than one request may use; narrow the date range, filters or grouping */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    TraceCostLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraceCostLineRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceCostLineResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body arrived too slowly and the server stopped reading it; send it again */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The virtual tag named has no saved draft (conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The request body is larger than this operation accepts */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
