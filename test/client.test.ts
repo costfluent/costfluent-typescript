@@ -614,6 +614,7 @@ describe("report data", () => {
       connectionsWithoutHours: [],
       includesSampleData: false,
       amountUnstated: [],
+      letters: [],
       billedThrough: [],
     };
     const api = new FakeApi(json(200, report));
