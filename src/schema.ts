@@ -1571,7 +1571,7 @@ export interface paths {
         };
         /**
          * Get dashboard widget data
-         * @description Returns a report widget's computed cost data as its dashboard shows it: the widget's report read through the dashboard's saved filter and over the dashboard's date range, unless the widget sets its own. A widget of another type has no cost data and is refused.
+         * @description Returns a report widget's computed cost data as its dashboard shows it: the widget's report read through the dashboard's saved filter and over the dashboard's date range, unless the widget sets its own. A widget of another type has no cost data and is refused. A dashboard or widget read by the hour leaves out a comparison whose hours are no longer kept.
          *
          *     Needs a token with `viewDashboards` on the workspace to read the dashboard, `viewCosts` to read the widget's cost, `viewCostReports` too for a widget whose report charts a business metric, and `viewBudgets` too for a widget whose report charts a budget.
          */
@@ -1829,7 +1829,7 @@ export interface paths {
          * Update report notification
          * @description Updates a report notification and returns it as stored.
          *
-         *     Needs a token with `manageCostReportSubscriptions` on the workspace for every request, and `viewSavingsItems` too for a savings block, over the view its savingsViewId names.
+         *     Needs a token with `manageCostReportSubscriptions` on the workspace for every request, and `viewSavingsItems` too for a savings block, over the view its savingsViewId names, and to change the channels of a notification that has one.
          */
         patch: operations["UpdateCostReportSubscription"];
         trace?: never;
@@ -1865,7 +1865,7 @@ export interface paths {
         };
         /**
          * Get report notification run
-         * @description What one run of the last 30 days sent, as the rows the channel kind `appKey` shows, with the figures the run carried, never today's. `figures` holds what a summary row states. When the run sent the report's link alone, `linkOnly` is true and `rows` is empty. A run no longer kept is not found.
+         * @description What one run of the last 30 days sent, as the rows the channel kind `appKey` shows, with the figures the run carried, never today's. `figures` holds what a summary row states. When the run sent the report's link alone, `linkOnly` is true and `rows` is empty. A run no longer kept is not found, and one read through a restricted tag key is refused with 403 tag_key_restricted to a token without manageTagKeys.
          *
          *     Needs a token with `viewCostReportSubscriptions` and `viewCosts` on the workspace.
          */
@@ -1935,7 +1935,7 @@ export interface paths {
          * Resend report notification run
          * @description Sends a run again. Without appIds, every failed delivery of the run is sent again under the key its receiver deduplicates by. With appIds, only those channels: each one's failed delivery, and the run's own figures to a channel the run never reached. 409 when nothing in the run failed or is missing from the channels named. Resends and sends now share a budget of 10 an hour per organization; the next is 429.
          *
-         *     Needs a token with `manageCostReportSubscriptions` on the workspace.
+         *     Needs a token with `manageCostReportSubscriptions` on the workspace for every request, and `viewSavingsItems` too when the run listed savings findings.
          */
         post: operations["ResendCostReportSubscriptionRun"];
         delete?: never;
@@ -1957,7 +1957,7 @@ export interface paths {
          * Send report notification now
          * @description Asks for one delivery outside the schedule, sent within five minutes as a run of its own to every channel the notification names. The schedule and the last scheduled send stay as they are, and a paused or on-request notification can be sent too. 409 while an earlier send now is still waiting, or when the notification names no channel. Sends now and resends share a budget of 10 an hour per organization; the next is 429.
          *
-         *     Needs a token with `manageCostReportSubscriptions` on the workspace.
+         *     Needs a token with `manageCostReportSubscriptions` on the workspace for every request, and `viewSavingsItems` too when the notification has a savings block.
          */
         post: operations["SendCostReportSubscriptionNow"];
         delete?: never;
@@ -2807,7 +2807,7 @@ export interface paths {
         put?: never;
         /**
          * Create business metric
-         * @description Creates a business metric whose daily values a cost report divides cost by. A workspace holds a bounded number of metrics: past it, the request is refused with 422 limit_exceeded.
+         * @description Creates a business metric whose values, by the day or by the UTC hour, a cost report divides cost by. A workspace holds a bounded number of metrics: past it, the request is refused with 422 limit_exceeded.
          *
          *     Needs a token with `manageBusinessMetrics` on the workspace.
          */
@@ -2869,7 +2869,7 @@ export interface paths {
         put?: never;
         /**
          * Import business metric values
-         * @description Stores dated values, each replacing the amount the metric holds for its day and labels, so a repeated request changes nothing. An organization stores a bounded number of values across all its metrics: a request that would add past it is refused whole with 422 limit_exceeded, and one that only replaces stored values always passes. A metric filled from a connection in the console takes no import while its source stands: 409.
+         * @description Stores dated values, each replacing the amount the metric holds for its day and labels, so a repeated request changes nothing. A metric by the hour takes the UTC hour of each value and rolls each day up from its hours; it keeps the days for good and the hours for 62 days, so an hour of a day whose hours are gone is refused whole with 422 business_rule_violation. An organization stores a bounded number of values across all its metrics: a request that would add past it is refused whole with 422 limit_exceeded, and one that only replaces stored values always passes. A metric filled from a connection in the console takes no import while its source stands: 409.
          *
          *     Needs a token with `manageBusinessMetrics` on the workspace.
          */
@@ -3074,6 +3074,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bigquery/jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get BigQuery job
+         * @description Returns one finished query job with what it cost and, only where its connection turned statements on, its statement, the tables it read and its stages, read from Google for this request and neither stored nor logged.
+         *
+         *     Needs a token with `viewCosts` on the workspace.
+         */
+        get: operations["GetBigQueryJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bigquery/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List BigQuery jobs
+         * @description Returns the finished query jobs of the Google Cloud projects the workspace's connections name for their BigQuery jobs, with each job's share of the day's billed query cost and the slot-hours it used per tebibyte billed, job by job or grouped by a label. It returns at most 500 rows and totals every job, the failed or stopped ones, and the query cost no job explains.
+         *
+         *     Needs a token with `viewCosts` on the workspace.
+         */
+        get: operations["ListBigQueryJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -3189,7 +3233,7 @@ export interface paths {
         };
         /**
          * List anomalies
-         * @description Returns detected cost anomalies, newest charge date first. An unknown cloudAccountId answers 404.
+         * @description Returns detected cost anomalies, newest charge date first. With workspaceId, only that workspace's; an unknown workspaceId, or a cloudAccountId not linked to it, answers 404, and a workspace the token may not view anomalies in answers 403. An unknown cloudAccountId answers 404.
          *
          *     Needs a token with `viewAnomalies`; a workspace token lists its own workspace only.
          */
@@ -3569,7 +3613,7 @@ export interface paths {
         put?: never;
         /**
          * Preview an allocation rule
-         * @description Computes what the rule would move without creating it. Allocation is evaluated at query time, so enabling a rule restates history immediately. It reads the workspace's committed cost, so it needs `viewCosts` as a cost read does.
+         * @description Computes what the rule would move without creating it. Allocation is evaluated at query time, so enabling a rule restates history immediately. With `ruleId` it previews an edit of that rule, which answers 404 when the workspace has no such rule. It reads the workspace's committed cost, so it needs `viewCosts` as a cost read does.
          *
          *     Needs a token with `viewCosts` and `viewCostAllocation` on the workspace.
          */
@@ -3691,6 +3735,7 @@ export interface components {
             next?: string | null;
             last?: string | null;
         };
+        SearchablePaginatedRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
         PaginatedRequest: Record<string, never>;
         UpdateWorkspaceRequest: {
             name?: string | null;
@@ -3802,7 +3847,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["VirtualTagResponse"][];
         };
-        ListVirtualTagsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListVirtualTagsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         VirtualTagPreviewResponse: {
             /** Format: decimal */
             totalCost?: string | null;
@@ -3994,7 +4039,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["TeamResponse"][];
         };
-        ListTeamsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListTeamsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         AddTeamMemberRequest: {
             userId: components["schemas"]["UserPublicId"];
             role: components["schemas"]["TeamRole"];
@@ -4107,7 +4152,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["SavingsViewResponse"][];
         };
-        ListSavingsViewsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListSavingsViewsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         UpdateSavingsViewRequest: {
             title: string;
             tab: components["schemas"]["SavingsQueueTab"];
@@ -4202,7 +4247,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["SavedFilterResponse"][];
         };
-        ListSavedFiltersRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListSavedFiltersRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         UpdateSavedFilterRequest: {
             title?: string | null;
             filter?: string | null;
@@ -4401,7 +4446,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["ProviderResponse"][];
         };
-        ListProvidersRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListProvidersRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         AzureFederationResponse: {
             issuer: string;
             subject: string;
@@ -4491,6 +4536,7 @@ export interface components {
             cluster_id?: string;
             agent_version?: string;
             agent_instance_id?: string;
+            kubernetes_version?: string | null;
             /** Format: date-time */
             window_start?: string;
             /** Format: date-time */
@@ -4622,7 +4668,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["FolderResponse"][];
         };
-        ListFoldersRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListFoldersRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         SetFolderSavedFilterRequest: {
             workspaceId: components["schemas"]["WorkspacePublicId"];
             savedFilterId?: components["schemas"]["SavedFilterPublicId"] | null;
@@ -5124,7 +5170,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["DashboardResponse"][];
         };
-        ListDashboardsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListDashboardsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         SetDashboardDefaultRequest: {
             workspaceId: components["schemas"]["WorkspacePublicId"];
             isDefault: boolean;
@@ -5441,7 +5487,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["CostReportSubscriptionResponse"][];
         };
-        ListCostReportSubscriptionsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListCostReportSubscriptionsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         PreviewCostReportSubscriptionRequest: {
             costReportId: components["schemas"]["CostReportPublicId"];
             scheduleType: components["schemas"]["ScheduleType"];
@@ -5699,7 +5745,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["CostReportResponse"][];
         };
-        ListCostReportsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListCostReportsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         PreviewCostReportRequest: {
             workspaceId: components["schemas"]["WorkspacePublicId"];
             filter?: string | null;
@@ -6168,6 +6214,7 @@ export interface components {
             evaluationFrequencyMinutes: number;
             /** Format: date-time */
             lastEvaluatedAt?: string | null;
+            notEvaluatedReason?: string | null;
             status: components["schemas"]["AlertStatus"];
             /** Format: date-time */
             createdAt: string;
@@ -6302,7 +6349,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["CostAlertResponse"][];
         };
-        ListCostAlertsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListCostAlertsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         CostAlertEventMarkedExpectedResponse: {
             event: components["schemas"]["CostAlertEventResponse"];
             reports: components["schemas"]["NotedReportResponse"][];
@@ -6543,6 +6590,7 @@ export interface components {
             labelColumns?: string[] | null;
             rollUp?: components["schemas"]["MetricRollUp"] | null;
             gapFill?: components["schemas"]["MetricGapFill"] | null;
+            granularity?: components["schemas"]["MetricGranularity"] | null;
         };
         BusinessMetricRequest: Record<string, never>;
         BusinessMetricImportResponse: {
@@ -6559,6 +6607,8 @@ export interface components {
         BusinessMetricValueRequest: {
             /** Format: date */
             date?: string;
+            /** Format: date-time */
+            hour?: string | null;
             /** Format: decimal */
             amount?: string;
             labels?: {
@@ -6569,7 +6619,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["BusinessMetricResponse"][];
         };
-        ListBusinessMetricsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListBusinessMetricsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         PaginatedResponseOfBusinessMetricValueResponse: {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["BusinessMetricValueResponse"][];
@@ -6791,7 +6841,7 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["BudgetResponse"][];
         };
-        ListBudgetsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListBudgetsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         UpdateBudgetRequest: {
             name?: string | null;
             /** Format: decimal */
@@ -6900,6 +6950,101 @@ export interface components {
             /** Format: decimal */
             trackedSpend: string | null;
         };
+        BigQueryJobDetailsResponse: {
+            currency?: string | null;
+            job: components["schemas"]["BigQueryJobRow"];
+            live: components["schemas"]["BigQueryLiveJobResponse"];
+        };
+        BigQueryJobRow: {
+            job?: components["schemas"]["BigQueryJobFacts"] | null;
+            labelValue?: string | null;
+            /** Format: int64 */
+            jobs: number;
+            /** Format: decimal */
+            cost?: string | null;
+            /** Format: int64 */
+            jobsWithoutCost: number;
+            /** Format: double */
+            slotHours: number;
+            /** Format: double */
+            tebibytesBilled: number;
+            /** Format: double */
+            computeIntensity?: number | null;
+            /** Format: double */
+            durationMs: number;
+        };
+        BigQueryJobFacts: {
+            project: string;
+            location: string;
+            jobId: string;
+            /** Format: date-time */
+            createdAt: string;
+            statementType: string;
+            onReservation: boolean;
+            cacheHit: boolean;
+            errorReason?: string | null;
+            labels: {
+                [key: string]: string;
+            };
+        };
+        BigQueryLiveJobResponse: {
+            outcome: components["schemas"]["BigQueryLiveJobOutcome"];
+            statement?: string | null;
+            tables: components["schemas"]["BigQueryTableReference"][];
+            readsOtherTables: boolean;
+            stages: components["schemas"]["BigQueryJobStageUsage"][];
+        };
+        BigQueryLiveJobOutcome: string;
+        BigQueryTableReference: {
+            project: string;
+            dataset: string;
+            table: string;
+        };
+        BigQueryJobStageUsage: {
+            name: string;
+            /** Format: int64 */
+            slotMs: number;
+            /** Format: int64 */
+            recordsRead: number;
+            /** Format: int64 */
+            recordsWritten: number;
+            /** Format: int64 */
+            shuffleBytes: number;
+        };
+        GetBigQueryJobRequest: Record<string, never>;
+        BigQueryJobListResponse: {
+            currency?: string | null;
+            rows: components["schemas"]["BigQueryJobRow"][];
+            truncated: boolean;
+            total: components["schemas"]["BigQueryJobTotal"];
+            failedOrStopped: components["schemas"]["BigQueryJobTotal"];
+            /** Format: decimal */
+            unmatchedCost?: string | null;
+            unconverted: components["schemas"]["CurrencyAmount"][];
+            projects: components["schemas"]["BigQueryJobProject"][];
+            /** Format: date */
+            historyFloor?: string | null;
+        };
+        BigQueryJobTotal: {
+            /** Format: int64 */
+            jobs: number;
+            /** Format: decimal */
+            cost?: string | null;
+            /** Format: int64 */
+            jobsWithoutCost: number;
+        };
+        BigQueryJobProject: {
+            project: string;
+            location: string;
+            outcome: components["schemas"]["BigQueryProjectOutcome"];
+            detail?: string | null;
+            /** Format: date-time */
+            collectedAt: string;
+        };
+        BigQueryProjectOutcome: string;
+        ListBigQueryJobsRequest: Record<string, never>;
+        /** @enum {string} */
+        BigQueryJobSort: "cost" | "intensity";
         PaginatedResponseOfAuditLogEntryResponse: {
             links: components["schemas"]["PaginationLinks"];
             data: components["schemas"]["AuditLogEntryResponse"][];
@@ -6910,6 +7055,8 @@ export interface components {
             objectType?: string | null;
             actorId?: components["schemas"]["UserPublicId"] | null;
             actorName?: string | null;
+            actorKind?: components["schemas"]["AuditLogActorKind"] | null;
+            apiTokenName?: string | null;
             targetUserId?: components["schemas"]["UserPublicId"] | null;
             managedBy?: string | null;
             managedOrganization?: string | null;
@@ -6920,6 +7067,7 @@ export interface components {
             createdAt: string;
         };
         AuditEventPublicId: string;
+        AuditLogActorKind: string;
         ListAuditLogsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
         PaginatedResponseOfAppResponse: {
             links: components["schemas"]["PaginationLinks"];
@@ -7090,6 +7238,7 @@ export interface components {
             occurredAt?: string | null;
             appliesTo?: string | null;
             category?: components["schemas"]["AnnotationCategory"] | null;
+            clearCategory?: boolean;
         };
         PaginatedResponseOfAllocationLookupResponse: {
             links: components["schemas"]["PaginationLinks"];
@@ -7348,7 +7497,7 @@ export interface components {
             labelColumn: string;
         };
         SegmentSplitJoinField: string;
-        ListSegmentsRequest: components["schemas"]["PaginatedRequest"] & Record<string, never>;
+        ListSegmentsRequest: components["schemas"]["SearchablePaginatedRequest"] & Record<string, never>;
         CreateSegmentRequest: {
             workspaceId: components["schemas"]["WorkspacePublicId"];
             teamId?: components["schemas"]["TeamPublicId"] | null;
@@ -7433,6 +7582,7 @@ export interface components {
             segmentId: components["schemas"]["SegmentPublicId"];
             /** Format: int32 */
             priority?: number;
+            ruleId?: components["schemas"]["AllocationRulePublicId"] | null;
         };
         TraceCostLineResponse: {
             virtualTags: components["schemas"]["TracedVirtualTagResponse"][];
@@ -7551,6 +7701,8 @@ export interface operations {
     ListWorkspaces: {
         parameters: {
             query?: {
+                /** @description Lists only the items whose name holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -8467,6 +8619,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose key holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -9455,6 +9609,8 @@ export interface operations {
     ListTeams: {
         parameters: {
             query?: {
+                /** @description Lists only the items whose name holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -11098,6 +11254,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose title holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -12141,6 +12299,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose title holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -12636,6 +12796,8 @@ export interface operations {
         parameters: {
             query?: {
                 type?: components["schemas"]["ProviderType"] | null;
+                /** @description Lists only the items whose displayName holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -14029,6 +14191,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose title holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -15093,6 +15257,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose title holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -17349,6 +17515,8 @@ export interface operations {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
                 costReportId?: components["schemas"]["CostReportPublicId"] | null;
+                /** @description Lists only the items whose name holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -18849,6 +19017,8 @@ export interface operations {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
                 folderId?: components["schemas"]["FolderPublicId"] | null;
+                /** @description Lists only the items whose title holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -21161,6 +21331,8 @@ export interface operations {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
                 archived?: boolean;
+                /** @description Lists only the items whose name holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -22667,6 +22839,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose name holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -23327,7 +23501,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The values this request adds would take the organization past the business metric values it may store (limit_exceeded; the detail names the limit); nothing was stored */
+            /** @description The values this request adds would take the organization past the business metric values it may store (limit_exceeded; the detail names the limit), or one names an hour of a day whose hours are no longer kept (business_rule_violation; the detail names the day); nothing was stored */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23710,6 +23884,8 @@ export interface operations {
         parameters: {
             query?: {
                 workspaceId?: components["schemas"]["WorkspacePublicId"] | null;
+                /** @description Lists only the items whose name holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
@@ -24300,12 +24476,195 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    GetBigQueryJob: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+                project: string;
+                location: string;
+            };
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BigQueryJobDetailsResponse"];
+                };
+            };
+            /** @description project or location is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The read needs more time or memory than one request may use; narrow the date range, filters or grouping */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    ListBigQueryJobs: {
+        parameters: {
+            query: {
+                workspaceId: components["schemas"]["WorkspacePublicId"];
+                startDate: string;
+                endDate: string;
+                labelKey?: string | null;
+                sort?: components["schemas"]["BigQueryJobSort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BigQueryJobListResponse"];
+                };
+            };
+            /** @description startDate or endDate is missing or not a date, endDate is before startDate or more than 34 days after it, or sort is not a sort */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The API token lacks the operation's capability (missing_capability; errors[0] names it), is a workspace token naming another workspace or an organization-level operation, or belongs to an organization whose plan does not include API tokens (plan_upgrade_required; errors[0] names the plan that does) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The resource does not exist or is not visible to this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The read needs more time or memory than one request may use; narrow the date range, filters or grouping */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header, or the RateLimit-Reset header that carries the same seconds */
+            429: {
+                headers: {
+                    /** @description Requests the limit that refused this one allows in its window */
+                    "RateLimit-Limit"?: number;
+                    /** @description Requests left in the window: 0 on a refusal */
+                    "RateLimit-Remaining"?: number;
+                    /** @description Seconds until the window frees a request */
+                    "RateLimit-Reset"?: number;
+                    /** @description Seconds to wait before retrying, the same as RateLimit-Reset */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     ListAuditLogs: {
         parameters: {
             query?: {
                 eventName?: string | null;
                 objectType?: string | null;
+                objectId?: string | null;
                 actorId?: components["schemas"]["UserPublicId"] | null;
+                /** @description Only what this kind of actor did. An entry recorded before its actor's kind was stored matches none but partner, when a partner's manager acted. */
+                actorKind?: components["schemas"]["AuditLogActorKind"] | null;
                 targetUserId?: components["schemas"]["UserPublicId"] | null;
                 /** @description The first instant listed, included, as RFC 3339. */
                 from?: string | null;
@@ -24331,7 +24690,7 @@ export interface operations {
                     "application/json": components["schemas"]["PaginatedResponseOfAuditLogEntryResponse"];
                 };
             };
-            /** @description A query parameter is not of its type, such as a from that is not an RFC 3339 instant or an actorId that is not a user ID, or page × limit passes the furthest page a list serves */
+            /** @description A query parameter is not of its type, such as a from that is not an RFC 3339 instant, an actorId that is not a user ID or an actorKind that is not a kind, objectId is not the ID of an object the audit log records, or page × limit passes the furthest page a list serves */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24918,6 +25277,7 @@ export interface operations {
     ListAnomalies: {
         parameters: {
             query?: {
+                workspaceId?: components["schemas"]["WorkspacePublicId"] | null;
                 cloudAccountId?: string | null;
                 severity?: string | null;
                 unacknowledgedOnly?: boolean;
@@ -25321,7 +25681,7 @@ export interface operations {
                     "application/json": components["schemas"]["AnnotationResponse"];
                 };
             };
-            /** @description text is missing or longer than 1,000 characters; costReportIds names no report or more than ten, or any on a whole-workspace note; date is not occurredAt's day; a tag, the url, a context entry or appliesTo is not one a note may carry, or the category is not business, technical or provider */
+            /** @description text is missing or longer than 1,000 characters; costReportIds names no report or more than ten, or any on a whole-workspace note; date is not occurredAt's day; a tag, the url, a context entry or appliesTo is not one a note may carry, or the category is not business, technical or provider, or comes beside clearCategory */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26988,6 +27348,8 @@ export interface operations {
         parameters: {
             query: {
                 workspaceId: components["schemas"]["WorkspacePublicId"];
+                /** @description Lists only the items whose label, team, product and cost centre holds every word of the search, in any order, case ignored. A blank search lists every item; one longer than 200 characters is refused. */
+                search?: string | null;
                 /** @description The page to return, counted from 1. A page below 1 reads page 1; one past the last returns no items. */
                 page?: number;
                 /** @description Items per page, from 1 to 100. A larger value is clamped to 100, a smaller one to 1. */
